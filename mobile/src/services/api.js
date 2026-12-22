@@ -10,6 +10,7 @@
 import {
   getMobileAuthToken, clearMobileAuthToken, getMobileApiBaseUrl, notifySessionExpired,
   setMobileSession, refreshMobileSession, getMobileRefreshToken, loadPersistedRefresh, loadServerOverride,
+  wakeServer, markServerAwake,
 } from './mobileAxiosClient';
 import mobileWebSocketService from './websocketService';
 import { unregisterRemotePush } from './pushNotifications';
@@ -59,6 +60,7 @@ const request = async (path, {
     let json = null;
     try { json = await res.json(); } catch (_) { json = null; }
     setOnline(true);
+    markServerAwake();
     if (res.status === 401 && !isAuthPath(path)) {
       // Erişim token'ı dolmuş olabilir: bir kez yenileyip isteği tekrarla
       if (!retried && getMobileRefreshToken()) {
@@ -141,8 +143,14 @@ const mapUser = (auth) => ({
 export const apiLogin = async (username, password) => {
   const identifier = (username || '').trim();
   if (!identifier || !password) return { success: false, message: 'Kullanıcı adı ve şifre zorunludur.' };
-  // Ücretsiz bulut sunucusu uykudaysa ilk istek ~1 dk sürebilir: girişte uzun bekleme süresi
-  const res = await request('/auth/login', { method: 'POST', body: { identifier, password }, timeout: 75000 });
+  // Ücretsiz bulut sunucusu uykudaysa uyanması 1-2 dk sürebilir: önce uyanmasını bekle,
+  // uyanırken (zaman aşımı / 502-504) gelen hatada bir kez daha dene
+  await wakeServer();
+  let res = await request('/auth/login', { method: 'POST', body: { identifier, password }, timeout: 60000 });
+  if (!res.ok && (res.status === 0 || res.status >= 502)) {
+    await wakeServer();
+    res = await request('/auth/login', { method: 'POST', body: { identifier, password }, timeout: 60000 });
+  }
   if (!res.ok || !res.data?.token) return { success: false, message: res.message || 'Giriş başarısız.' };
   setMobileSession(res.data);
   currentUser = mapUser(res.data);
@@ -168,7 +176,9 @@ export const apiRestoreSession = async () => {
   await loadServerOverride();
   const refresh = await loadPersistedRefresh();
   if (!refresh) return null;
-  const renewed = await refreshMobileSession();
+  let renewed = await refreshMobileSession();
+  // Ağ hatası / zaman aşımı: sunucu uykudan uyanıyor olabilir; uyanınca bir kez daha dene
+  if (renewed === undefined && await wakeServer()) renewed = await refreshMobileSession();
   if (!renewed || !renewed.token) {
     if (renewed === null) clearMobileAuthToken();
     return null;
@@ -191,7 +201,8 @@ export const apiFetchMe = async () => {
 
 /** Demo modu açıksa çalışan demo hesapları (canlıda boş liste) */
 export const apiFetchDemoAccounts = async () => {
-  const res = await request('/auth/demo-accounts', { timeout: 75000 });
+  await wakeServer();
+  const res = await request('/auth/demo-accounts', { timeout: 60000 });
   return res.ok && Array.isArray(res.data?.accounts) ? res.data.accounts : [];
 };
 

@@ -4,8 +4,10 @@
 # Kurulum: https://dashboard.render.com → New → Blueprint → bu GitHub deposunu seçin → Apply.
 #
 # Bu dosya ÜCRETSİZ DEMO planıyla gelir (kredi kartı gerekmez):
-#  - Sunucu 15 dk kullanılmazsa uyur; ilk istekte ~1 dk içinde uyanır (sunuma başlamadan önce
-#    https://gastrosync-api-moo5.onrender.com/actuator/health adresini bir kez açın).
+#  - Ücretsiz sunucu 15 dk istek almazsa uyur ve uyanması 1-2 dk sürer. Bunu önlemek için:
+#      * sunucu 07:00-02:00 arası kendine 10 dk'da bir istek atar (KeepAliveScheduler),
+#      * .github/workflows/keep-alive.yml sabah 07:00'de uyandırır ve gün boyu yedek ping atar.
+#    Gece 02:00-07:00 arası uyuyabilir (aylık 750 saatlik ücretsiz kota için); o saatte ilk açılış 1-2 dk sürer.
 #  - Veritabanı Neon'un ücretsiz PostgreSQL'idir (süre sınırı yok, 0,5 GB). Bağlantı bilgileri koda yazılmaz:
 #    Render panelinde gastrosync-api → Environment altında SPRING_DATASOURCE_URL, SPRING_DATASOURCE_USERNAME, SPRING_DATASOURCE_PASSWORD girilir.
 #  - Gerçek restoran için GASTROSYNC_SEED_DEMO_DATA=false yapın.
@@ -37,6 +39,16 @@ services:
         sync: false
       - key: SPRING_DATASOURCE_PASSWORD
         sync: false
+      # Neon ücretsiz planı: küçük havuz, boşta bağlantı tutma (veritabanı boşta uyuyabilsin)
+      - key: DB_POOL_SIZE
+        value: "5"
+      - key: DB_MIN_IDLE
+        value: "0"
+      # Uyku engelleyici: 07:00-02:00 arası sunucu kendini 10 dk'da bir uyandırır (aylık 750 saat kotası korunur)
+      - key: GASTROSYNC_KEEPALIVE_START_HOUR
+        value: "7"
+      - key: GASTROSYNC_KEEPALIVE_END_HOUR
+        value: "2"
       - key: GASTROSYNC_JWT_SECRET
         generateValue: true
       # Demo: örnek restoran verisi ve giriş ekranındaki demo hesap düğmeleri

@@ -1,0 +1,28 @@
+# Bulut sunucusunu uyanık tutar (Render ücretsiz planı 15 dk boşta kalınca uyur).
+# 04:00-23:59 UTC = 07:00-02:59 Türkiye. Sunucu kendini de pingler (KeepAliveScheduler);
+# bu iş akışı sabah ilk uyandırmayı yapar ve gün boyu yedek görevi görür.
+# Not: GitHub, 60 gün commit olmayan depolarda zamanlanmış iş akışlarını durdurur;
+# Actions sekmesinden "Enable workflow" ile yeniden açılır.
+name: Sunucuyu uyanik tut
+
+on:
+  schedule:
+    - cron: "*/10 4-23 * * *"
+  workflow_dispatch:
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: API sunucusunu uyandir
+        run: |
+          for url in \
+            "https://gastrosync-api-moo5.onrender.com/actuator/health/liveness" ; do
+            for i in 1 2 3; do
+              code=$(curl -s -o /dev/null -w "%{http_code}" --max-time 150 "$url" || true)
+              echo "$url -> $code"
+              [ "$code" = "200" ] && break
+              sleep 10
+            done
+          done

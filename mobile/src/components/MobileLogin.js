@@ -11,6 +11,7 @@ import { Text, TextInput, LANGUAGES, setI18nLang, useI18nLang } from '../i18n';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { THEME } from '../theme/tokens';
 import { ROLE_LABELS, ROLE_COLORS, ROLE_ORDER } from '../data/inventoryData';
+import useSlowHint, { WAKE_HINT } from '../hooks/useSlowHint';
 import { apiLogin, apiChangePassword, apiLogout, apiFetchDemoAccounts } from '../services/api';
 import { getMobileApiBaseUrl, setServerOverride, getServerOverride, loadServerOverride } from '../services/mobileAxiosClient';
 
@@ -29,6 +30,7 @@ export default function MobileLogin({ onLoginSuccess }) {
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+  const loginSlow = useSlowHint(loading);
   const [showPassword, setShowPassword] = useState(false);
 
   const [pendingUser, setPendingUser] = useState(null);
@@ -194,6 +196,11 @@ export default function MobileLogin({ onLoginSuccess }) {
               <Text style={styles.submitBtnText}>Giriş Yap</Text>
             )}
           </TouchableOpacity>
+          {loginSlow && (
+            <Text style={{ marginTop: 10, color: '#64748b', fontSize: 12.5, textAlign: 'center', lineHeight: 18 }}>
+              {WAKE_HINT}
+            </Text>
+          )}
 
           {/* Demo: yalnızca sunucu demo modundayken; dokununca o rolle doğrudan giriş yapılır */}
           {demoAccounts.length > 0 && (

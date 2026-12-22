@@ -247,3 +247,41 @@ export const notifySessionExpired = () => {
     try { l(); } catch (_) { /* dinleyici hatası */ }
   });
 };
+
+// ── Sunucu uyandırma ───────────────────────────────────────────
+// Ücretsiz bulut sunucusu uykudaysa ilk istek 1-2 dk bekler. Uygulama açılır açılmaz hafif bir
+// sağlık isteği atılır; kullanıcı giriş bilgilerini yazarken sunucu uyanır. Aynı anda tek istek gider.
+let wakePromise = null;
+let serverAwakeAt = 0;
+
+/** Sunucu son 5 dk içinde yanıt verdiyse true */
+export const isServerAwake = () => Date.now() - serverAwakeAt < 5 * 60 * 1000;
+
+/** Sunucuyu uyandırır. Dönüş: true (yanıt verdi) | false (süre içinde yanıt yok / ağ yok) */
+export const wakeServer = (maxWaitMs = 150000) => {
+  if (isServerAwake()) return Promise.resolve(true);
+  if (wakePromise) return wakePromise;
+  const root = getMobileApiBaseUrl().replace(/\/api\/?$/, '');
+  wakePromise = (async () => {
+    const deadline = Date.now() + maxWaitMs;
+    while (Date.now() < deadline) {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), Math.max(1000, Math.min(60000, deadline - Date.now())));
+      try {
+        const res = await fetch(`${root}/actuator/health/liveness`, { signal: controller.signal });
+        // 502/503: sunucu başlıyor; kısa beklemeyle tekrar dene
+        if (res.status < 500) { serverAwakeAt = Date.now(); return true; }
+      } catch (_) {
+        // zaman aşımı / ağ hatası: süre dolana dek tekrar dene
+      } finally {
+        clearTimeout(timer);
+      }
+      await new Promise((r) => setTimeout(r, 3000));
+    }
+    return false;
+  })().finally(() => { wakePromise = null; });
+  return wakePromise;
+};
+
+/** Başarılı bir API yanıtı geldiğinde sunucunun uyanık olduğu kaydedilir */
+export const markServerAwake = () => { serverAwakeAt = Date.now(); };

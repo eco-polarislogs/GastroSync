@@ -15,11 +15,16 @@ import MobileLogin from './src/components/MobileLogin';
 import { THEME } from './src/theme/tokens';
 
 import { apiLogout, apiRestoreSession } from './src/services/api';
-import { onSessionExpired } from './src/services/mobileAxiosClient';
+import { onSessionExpired, wakeServer } from './src/services/mobileAxiosClient';
+import useSlowHint, { WAKE_HINT } from './src/hooks/useSlowHint';
+
+// Uygulama açılır açılmaz bulut sunucusunu uyandır (uykudaysa kullanıcı beklerken uyanır)
+wakeServer();
 
 function MainApp() {
   const [authenticatedUser, setAuthenticatedUser] = useState(null);
   const [restoring, setRestoring] = useState(true);
+  const restoreSlow = useSlowHint(restoring);
 
   // Açılışta kayıtlı oturumu geri yükle: Android uygulamayı arka planda kapatsa da yeniden giriş gerekmez
   useEffect(() => {
@@ -62,6 +67,7 @@ function MainApp() {
           <View style={styles.restoring}>
             <ActivityIndicator size="large" color="#047857" />
             <Text style={styles.restoringText}>Oturum açılıyor…</Text>
+            {restoreSlow && <Text style={styles.restoringHint}>{WAKE_HINT}</Text>}
           </View>
         ) : !authenticatedUser ? (
           <MobileLogin onLoginSuccess={handleLoginSuccess} />
@@ -99,6 +105,7 @@ export default function App() {
 const styles = StyleSheet.create({
   restoring: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: '#f2f9f5', gap: 12 },
   restoringText: { color: '#475569', fontSize: 15, fontWeight: '600' },
+  restoringHint: { color: '#64748b', fontSize: 13, textAlign: 'center', paddingHorizontal: 32, lineHeight: 19 },
   root: {
     flex: 1,
     backgroundColor: THEME.colors.headerBg,
