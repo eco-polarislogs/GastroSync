@@ -14,6 +14,18 @@
 
 GastroSync; stok, reçete maliyeti, POS satışı, gider/fatura onayı, kasa mutabakatı ve mali müşavir defter onayını **tek veritabanında, rol bazlı ve canlı senkronize** yöneten bir restoran yönetim sistemidir.
 
+### Canlı sistem (bilgisayar gerekmez)
+
+| Bileşen | Adres | Barındırma |
+|---|---|---|
+| Web paneli | https://eco-polarislogs.github.io/GastroSync/ | GitHub Pages (hiç uyumaz) |
+| Web paneli (yedek) | https://gastrosync-web.onrender.com | Render (boşta uyur) |
+| API + WebSocket | https://gastrosync-api-moo5.onrender.com/api | Render (uyanık tutulur) |
+| Veritabanı | Neon PostgreSQL | Bulut, süresiz ücretsiz |
+| Android APK (en son) | https://github.com/eco-polarislogs/GastroSync/releases/latest/download/GastroSync.apk | GitHub Releases |
+
+Her şey GitHub'dan otomatik yürür: `main`'e gönderilen değişiklikte `backend/` → Render API'yi, web dosyaları → GitHub Pages'i (`web-pages.yml`), `mobile/` → imzalı APK + AAB'yi (`android-release.yml`) yeniden derler. Kod telefondan/tarayıcıdan (github.dev, Claude Code web) düzenlenip gönderilebilir. Demo hesapları: `admin`, `manager`, `cashier`, `chef`, `warehouse`, `accountant`, `advisor` — şifre `123456`.
+
 ## Neden GastroSync?
 
 | | |

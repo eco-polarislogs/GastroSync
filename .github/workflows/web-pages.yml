@@ -1,0 +1,61 @@
+# Web panelini GitHub Pages'te yayınlar: https://eco-polarislogs.github.io/GastroSync/
+#
+# Neden: Render ücretsiz web servisi boşta uyur ve ilk açılış 1-2 dk sürer. GitHub Pages statik
+# barındırmadır; hiç uyumaz, bilgisayar gerektirmez. Panel doğrudan bulut API'ye bağlanır
+# (CORS backend'de gastrosync.cors.extra-origins ile izinli).
+# main'e her gönderimde (web dosyaları değiştiyse) otomatik yeniden yayınlanır.
+name: Web paneli (GitHub Pages)
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "src/**"
+      - "public/**"
+      - "index.html"
+      - "vite.config.js"
+      - "package.json"
+      - "package-lock.json"
+      - ".github/workflows/web-pages.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - name: Derle
+        env:
+          VITE_BASE: /GastroSync/
+          VITE_API_URL: https://gastrosync-api-moo5.onrender.com/api
+          VITE_WS_URL: wss://gastrosync-api-moo5.onrender.com/ws
+        run: npm run build
+      # Tek sayfa uygulaması: /GastroSync/login gibi doğrudan açılan adresler index.html'e düşsün
+      - run: cp dist/index.html dist/404.html && touch dist/.nojekyll
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

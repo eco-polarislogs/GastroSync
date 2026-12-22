@@ -49,8 +49,8 @@ export const onTokenRefreshed = (fn) => { refreshListeners.add(fn); return () =>
 
 function expireSession() {
   clearTokens()
-  if (typeof window !== 'undefined' && !window.location.pathname.startsWith('/login')) {
-    window.location.href = '/login?expired=true'
+  if (typeof window !== 'undefined' && !window.location.pathname.includes('/login')) {
+    window.location.href = `${import.meta.env.BASE_URL}login?expired=true`
   }
 }
 
@@ -147,8 +147,8 @@ axiosClient.interceptors.response.use(
       expireSession()
     }
     if (status === 403 && body?.code === 'PASSWORD_CHANGE_REQUIRED') {
-      if (typeof window !== 'undefined' && !window.location.pathname.startsWith('/change-password')) {
-        window.location.href = '/change-password'
+      if (typeof window !== 'undefined' && !window.location.pathname.includes('/change-password')) {
+        window.location.href = `${import.meta.env.BASE_URL}change-password`
       }
     }
 

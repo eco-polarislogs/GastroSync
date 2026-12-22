@@ -1,0 +1,112 @@
+# Android uygulamasını bulutta (GitHub Actions) derler ve imzalar — bilgisayar gerekmez.
+#
+# - main'e mobile/ altında bir değişiklik gönderildiğinde veya Actions sekmesinden elle başlatıldığında çalışır.
+# - Google Play yükleme anahtarıyla imzalı APK (telefona kurulum) ve AAB (Play Console) üretir.
+# - Çıktılar GitHub Releases'e konur. Telefondan her zaman en son sürümü indirme bağlantısı:
+#     https://github.com/eco-polarislogs/GastroSync/releases/latest/download/GastroSync.apk
+# - Sürüm numarası mobile/app.json'dan okunur (expo.version + expo.android.versionCode).
+#   Play'e yeni sürüm yüklemek için versionCode artırılmalıdır; aynı numarayla gönderimde
+#   o sürümün dosyaları yenilenir.
+#
+# Gerekli depo sırları (Settings → Secrets and variables → Actions):
+#   ANDROID_UPLOAD_KEYSTORE_BASE64  gastrosync-upload.jks dosyasının base64 hali
+#   ANDROID_UPLOAD_KEY_PROPERTIES   key.properties içeriği (storePassword, keyPassword, keyAlias)
+name: Android surumu (APK + AAB)
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "mobile/**"
+      - "!mobile/**/*.md"
+      - ".github/workflows/android-release.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: android-release
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    defaults:
+      run:
+        working-directory: mobile
+    env:
+      EXPO_PUBLIC_API_URL: https://gastrosync-api-moo5.onrender.com/api
+      NODE_ENV: production
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Bagimliliklar
+        run: npm ci --no-audit --no-fund
+
+      - name: Surum bilgisi
+        id: ver
+        run: |
+          VERSION=$(node -p "require('./app.json').expo.version")
+          CODE=$(node -p "require('./app.json').expo.android.versionCode")
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "code=$CODE" >> "$GITHUB_OUTPUT"
+          echo "tag=mobil-v$VERSION-$CODE" >> "$GITHUB_OUTPUT"
+          echo "Surum: $VERSION ($CODE)"
+
+      - name: Imza anahtari
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_UPLOAD_KEYSTORE_BASE64 }}
+          KEY_PROPS: ${{ secrets.ANDROID_UPLOAD_KEY_PROPERTIES }}
+        run: |
+          if [ -z "$KEYSTORE_B64" ] || [ -z "$KEY_PROPS" ]; then
+            echo "::error::ANDROID_UPLOAD_KEYSTORE_BASE64 / ANDROID_UPLOAD_KEY_PROPERTIES sirlari tanimli degil"; exit 1
+          fi
+          mkdir -p "$RUNNER_TEMP/signing"
+          echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/signing/upload.jks"
+          printf '%s\n' "$KEY_PROPS" > "$RUNNER_TEMP/signing/key.properties"
+          echo "GASTROSYNC_UPLOAD_KEYSTORE=$RUNNER_TEMP/signing/upload.jks" >> "$GITHUB_ENV"
+          echo "GASTROSYNC_UPLOAD_PROPERTIES=$RUNNER_TEMP/signing/key.properties" >> "$GITHUB_ENV"
+
+      - name: Android projesini uret (expo prebuild)
+        run: npx expo prebuild --platform android --clean --no-install
+
+      - name: Derle (APK + AAB)
+        working-directory: mobile/android
+        run: ./gradlew --no-daemon assembleRelease bundleRelease
+
+      - name: Ciktilari adlandir
+        run: |
+          mkdir -p out
+          cp android/app/build/outputs/apk/release/app-release.apk out/GastroSync.apk
+          cp android/app/build/outputs/bundle/release/app-release.aab "out/GastroSync-${{ steps.ver.outputs.version }}-${{ steps.ver.outputs.code }}.aab"
+          ls -la out
+
+      - name: GitHub Releases'e yukle
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.ver.outputs.tag }}
+        run: |
+          NOTES="GastroSync mobil ${{ steps.ver.outputs.version }} (versionCode ${{ steps.ver.outputs.code }}) — commit ${GITHUB_SHA::7}.
+          Telefona kurulum: GastroSync.apk dosyasını indirip açın (bilinmeyen kaynaklara izin verin).
+          Google Play: .aab dosyasını Play Console'a yükleyin."
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" out/* --clobber
+            gh release edit "$TAG" --notes "$NOTES" --latest
+          else
+            gh release create "$TAG" out/* --title "Mobil ${{ steps.ver.outputs.version }} (${{ steps.ver.outputs.code }})" --notes "$NOTES" --latest --target "$GITHUB_SHA"
+          fi

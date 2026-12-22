@@ -126,7 +126,7 @@ function SessionsBox({ onLoggedOut }) {
       <Button type="button" variant="danger" loading={busy} onClick={logoutAll}>Tüm cihazlardan çık</Button>
       <p className="gs-muted">Telefonunuzu kaybettiyseniz kullanın: tüm cihazlardaki oturumlar hemen kapanır.</p>
       <DeletionRequest />
-      <p className="gs-muted"><a href="/privacy" target="_blank" rel="noreferrer">Gizlilik Politikası</a> · <a href="/account-deletion" target="_blank" rel="noreferrer">Hesap ve veri silme</a></p>
+      <p className="gs-muted"><a href={`${import.meta.env.BASE_URL}privacy`} target="_blank" rel="noreferrer">Gizlilik Politikası</a> · <a href={`${import.meta.env.BASE_URL}account-deletion`} target="_blank" rel="noreferrer">Hesap ve veri silme</a></p>
     </div>
   )
 }

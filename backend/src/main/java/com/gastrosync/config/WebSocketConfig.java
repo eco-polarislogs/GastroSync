@@ -50,7 +50,7 @@ public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
 
     public WebSocketConfig(TokenAuthenticationService tokenAuthenticationService,
                            WebSocketSessionRegistry sessionRegistry,
-                           @Value("${gastrosync.cors.allowed-origins:}") String allowedOrigins) {
+                           @Value("${gastrosync.cors.allowed-origins:},${gastrosync.cors.extra-origins:}") String allowedOrigins) {
         this.tokenAuthenticationService = tokenAuthenticationService;
         this.sessionRegistry = sessionRegistry;
         this.allowedOrigins = SecurityConfig.parseOrigins(allowedOrigins);

@@ -151,7 +151,7 @@ export default function LoginPage() {
             <div className="tein-card-header" style={{ textAlign: 'center' }}>
               <div style={{ display: 'flex', justifyContent: 'center', marginBottom: '14px' }}>
                 <img
-                  src="/logo.svg"
+                  src={`${import.meta.env.BASE_URL}logo.svg`}
                   alt="GastroSync Restaurant Management"
                   style={{
                     width: '74px',

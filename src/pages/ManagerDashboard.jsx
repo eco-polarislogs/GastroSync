@@ -63,7 +63,7 @@ export default function ManagerDashboard() {
         </div>
         <div className="gs-hero-card">
           <div className="gs-hero-img-wrap">
-            <img src="/gourmet_salad_bowl.jpg" alt="Öne çıkan reçete" className="gs-hero-img" />
+            <img src={`${import.meta.env.BASE_URL}gourmet_salad_bowl.jpg`} alt="Öne çıkan reçete" className="gs-hero-img" />
             <span className="gs-hero-img-badge">{featured?.badge || 'Menü'}</span>
           </div>
           {featured ? (
