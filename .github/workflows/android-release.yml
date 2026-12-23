@@ -7,6 +7,9 @@
 # - Sürüm numarası mobile/app.json'dan okunur (expo.version + expo.android.versionCode).
 #   Play'e yeni sürüm yüklemek için versionCode artırılmalıdır; aynı numarayla gönderimde
 #   o sürümün dosyaları yenilenir.
+# - Not: GitHub, Actions'ın iş akışı (.github/workflows) dosyası değiştiren bir commit üzerinde yeni
+#   etiket açmasına izin vermez (HTTP 403). Böyle bir committe sürümü önce elle oluşturun:
+#   Releases → Draft a new release → etiket mobil-v<sürüm>-<versionCode>; iş akışı dosyaları ona yükler.
 #
 # Gerekli depo sırları (Settings → Secrets and variables → Actions):
 #   ANDROID_UPLOAD_KEYSTORE_BASE64  gastrosync-upload.jks dosyasının base64 hali
