@@ -2,15 +2,17 @@ import axiosClient, { unwrap } from './axiosClient'
 
 // Tüm backend uç noktaları tek yerde. Bileşenler URL üretmez.
 const get = async (url, params) => unwrap(await axiosClient.get(url, { params }))
-const post = async (url, body) => unwrap(await axiosClient.post(url, body))
+const post = async (url, body, config) => unwrap(await axiosClient.post(url, body, config))
+// Ücretsiz sunucu uykudaysa ilk istek ~1 dk sürer: giriş ekranı istekleri bu kadar bekler
+const WAKE = { timeout: 90000 }
 const put = async (url, body) => unwrap(await axiosClient.put(url, body))
 const del = async (url) => unwrap(await axiosClient.delete(url))
 
 export const authApi = {
-  login: (identifier, password) => post('/auth/login', { identifier, password }),
+  login: (identifier, password) => post('/auth/login', { identifier, password }, WAKE),
   me: () => get('/auth/me'),
   changePassword: (currentPassword, newPassword) => post('/auth/change-password', { currentPassword, newPassword }),
-  demoAccounts: () => get('/auth/demo-accounts'),
+  demoAccounts: async () => unwrap(await axiosClient.get('/auth/demo-accounts', WAKE)),
   logout: (refreshToken) => post('/auth/logout', { refreshToken }),
   logoutAll: () => post('/auth/logout-all'),
   sessions: () => get('/auth/sessions'),

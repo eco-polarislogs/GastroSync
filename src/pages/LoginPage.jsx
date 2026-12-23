@@ -20,13 +20,17 @@ export default function LoginPage() {
   const [loading, setLoading] = useState(false)
   const [showPassword, setShowPassword] = useState(false)
   const [demoAccounts, setDemoAccounts] = useState([])
+  const [waking, setWaking] = useState(false)
 
   useEffect(() => {
     let alive = true
+    // Sunucu birkaç saniyede yanıt vermezse uyanıyordur: kullanıcıya bekleme notu göster
+    const slow = setTimeout(() => { if (alive) setWaking(true) }, 4000)
     authApi.demoAccounts()
       .then((d) => { if (alive) setDemoAccounts(Array.isArray(d?.accounts) ? d.accounts : []) })
       .catch(() => { if (alive) setDemoAccounts([]) })
-    return () => { alive = false }
+      .finally(() => { clearTimeout(slow); if (alive) setWaking(false) })
+    return () => { alive = false; clearTimeout(slow) }
   }, [])
 
   const goAfterLogin = (user) => {
@@ -234,6 +238,12 @@ export default function LoginPage() {
                 )}
               </button>
             </form>
+
+            {waking && (
+              <div className="tein-demo-section">
+                <span className="tein-demo-hint">Sunucu uyku modundan uyanıyor, bu yaklaşık 1 dakika sürebilir. Lütfen sayfayı kapatmayın…</span>
+              </div>
+            )}
 
             {/* Demo hesapları (yalnızca geliştirme / demo derlemesi) */}
             {demoAccounts.length > 0 && (
