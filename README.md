@@ -22,6 +22,7 @@ GastroSync; stok, reçete maliyeti, POS satışı, gider/fatura onayı, kasa mut
 | Web paneli (yedek) | https://gastrosync-web.onrender.com | Render (boşta uyur) |
 | API + WebSocket (demo) | https://gastrosync-api-moo5.onrender.com/api | Render (açıldığında uyanır) |
 | Gerçek restoran paneli | https://eco-polarislogs.github.io/GastroSync/restoran/ | GitHub Pages → `render.prod.yaml` sunucusu (demo verisi yok, ayrı veritabanı, günde 22 saat açık) |
+| API + WebSocket (gerçek restoran) | https://gastrosync-restoran.onrender.com/api | Render, Blueprint `gastrosync-restoran`; ilk giriş `admin` (şifre ilk girişte değişir) |
 | Veritabanı | Neon PostgreSQL | Bulut, süresiz ücretsiz |
 | Android APK (en son) | https://github.com/eco-polarislogs/GastroSync/releases/latest/download/GastroSync.apk | GitHub Releases |
 
