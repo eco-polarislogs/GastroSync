@@ -41,8 +41,8 @@ public class KeepAliveScheduler {
     private final HttpClient http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10)).build();
 
     public KeepAliveScheduler(@Value("${gastrosync.keepalive.url:}") String baseUrl,
-                              @Value("${gastrosync.keepalive.start-hour:7}") int startHour,
-                              @Value("${gastrosync.keepalive.end-hour:2}") int endHour) {
+                              @Value("${gastrosync.keepalive.start-hour:6}") int startHour,
+                              @Value("${gastrosync.keepalive.end-hour:5}") int endHour) {
         this.baseUrl = baseUrl == null ? "" : baseUrl.trim().replaceAll("/+$", "");
         this.startHour = startHour;
         this.endHour = endHour;

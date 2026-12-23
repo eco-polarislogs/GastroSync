@@ -75,6 +75,8 @@ export const useAuthStore = create((set, get) => ({
   isAuthenticated: !!localStorage.getItem(TOKEN_KEY),
   currentLanguage: localStorage.getItem('gastrosync_lang') || 'tr',
   roleChangedAt: 0,
+  // Bu açılışta ekran/izin listesi sunucudan doğrulandı mı (yerel kopya eski sürümden kalmış olabilir)
+  sessionVerified: false,
 
   setSession: (auth) => {
     const userData = {
@@ -132,11 +134,12 @@ export const useAuthStore = create((set, get) => ({
       }
       const roleChanged = !!prev && prev.role !== next.role
       localStorage.setItem(USER_KEY, JSON.stringify(next))
-      set({ user: next, ...(roleChanged ? { roleChangedAt: Date.now() } : {}) })
+      set({ user: next, sessionVerified: true, ...(roleChanged ? { roleChangedAt: Date.now() } : {}) })
       return { user: next, roleChanged }
     } catch (_) {
       // Önceki sürümden kalan (ekran listesi olmayan) oturum doğrulanamazsa yeniden giriş istenir
       if (!Array.isArray(get().user?.screens)) get().logout()
+      set({ sessionVerified: true })
       return null
     }
   },

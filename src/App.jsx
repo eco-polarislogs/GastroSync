@@ -34,6 +34,8 @@ function ProtectedRoute({ screen, children, withLayout = true }) {
   if (!Array.isArray(user?.screens)) return <Loading label="Oturum doğrulanıyor…" />
   if (user.mustChangePassword) return <Navigate to="/change-password" replace />
   if (screen && !user.screens.includes(screen)) {
+    // Yerel kopyadaki ekran listesi eski olabilir (ör. yeni eklenen ekran): önce sunucudan doğrula
+    if (!useAuthStore.getState().sessionVerified) return <Loading label="Oturum doğrulanıyor…" />
     // Yönetici rolü yeni değiştirdiyse bu bir ihlal değildir: yeni rolün ana ekranına geç
     if (Date.now() - useAuthStore.getState().roleChangedAt < 15000) {
       return <Navigate to={getDefaultRoute(user)} replace />
