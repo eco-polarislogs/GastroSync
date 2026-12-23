@@ -67,6 +67,11 @@ public class PricingService {
     private final ExpenseRepository expenseRepository;
     private final NotificationService notificationService;
     private final CurrentUserService currentUserService;
+    /** Basabas analizi icin donemde en az bu kadar porsiyon satilmis olmali */
+    static final long MIN_PORTIONS_FOR_BREAK_EVEN = 200;
+    /** Genel gider / ciro bu orani asarsa (isletme genelde zararda) urun bazli basabas anlamsiz */
+    private static final BigDecimal MAX_OVERHEAD_RATIO = new BigDecimal("0.90");
+
     private final BigDecimal targetFoodCost;
     private final BigDecimal alertThreshold;
 
@@ -159,6 +164,11 @@ public class PricingService {
         }
         BigDecimal overheadPerPortion = totalQty > 0
                 ? operatingExpenses.divide(BigDecimal.valueOf(totalQty), 2, RoundingMode.HALF_UP) : null;
+        // Genel gider payi ciroya oranla dagitilir (her porsiyona esit pay, ucuz urunleri -cay, kahve- haksiz yere
+        // zararli gosterir). Az satis verisiyle oran anlamsizlasir: yeterli porsiyon yoksa basabas hesaplanmaz.
+        BigDecimal overheadRatio = totalQty >= MIN_PORTIONS_FOR_BREAK_EVEN && totalNet.signum() > 0
+                ? operatingExpenses.divide(totalNet, 4, RoundingMode.HALF_UP) : null;
+        boolean breakEvenUsable = overheadRatio != null && overheadRatio.compareTo(MAX_OVERHEAD_RATIO) < 0;
 
         // Recete satirlari
         List<Map<String, Object>> rows = new ArrayList<>();
@@ -212,8 +222,10 @@ public class PricingService {
             row.put("totalMargin", money[0].subtract(money[1]).setScale(2, RoundingMode.HALF_UP));
             row.put("costComplete", r.isCostComplete());
             row.put("suggestedPrice", suggestedPrice(pricingCost, vat));
-            if (finance && overheadPerPortion != null) {
-                row.put("breakEvenPrice", grossOf(pricingCost.add(overheadPerPortion), vat));
+            if (finance && breakEvenUsable && pricingCost.signum() > 0) {
+                // Net fiyat = maliyet + oran x net fiyat  =>  net basabas = maliyet / (1 - oran)
+                BigDecimal netBreakEven = pricingCost.divide(BigDecimal.ONE.subtract(overheadRatio), 2, RoundingMode.HALF_UP);
+                row.put("breakEvenPrice", grossOf(netBreakEven, vat));
             }
             rows.add(row);
         }
@@ -246,7 +258,7 @@ public class PricingService {
             BigDecimal fc = (BigDecimal) row.get("replacementFoodCostPercent");
             BigDecimal change = (BigDecimal) row.get("costChangePercent");
             String action;
-            if (breakEven != null && salePrice.compareTo(breakEven) < 0) {
+            if (breakEven != null && Boolean.TRUE.equals(row.get("costComplete")) && salePrice.compareTo(breakEven) < 0) {
                 action = "LOSS";
                 lossCount++;
             } else if (fc.compareTo(targetFoodCost.add(new BigDecimal("2"))) > 0) {
@@ -317,6 +329,7 @@ public class PricingService {
             summary.put("cogs", totalCost.setScale(2, RoundingMode.HALF_UP));
             summary.put("operatingExpenses", operatingExpenses);
             summary.put("overheadPerPortion", overheadPerPortion);
+            summary.put("overheadRatioPercent", overheadRatio != null ? overheadRatio.multiply(HUNDRED).setScale(1, RoundingMode.HALF_UP) : null);
         }
 
         Map<String, Object> out = new LinkedHashMap<>();
@@ -382,13 +395,23 @@ public class PricingService {
         }
         for (Map<String, Object> r : recipes) {
             String action = (String) r.get("priceAction");
-            if (!"LOSS".equals(action) && !"RAISE".equals(action)) continue;
-            out.add(alert("LOSS".equals(action) ? "CRITICAL" : "WARNING",
-                    ("LOSS".equals(action) ? "Tabak başı zarar: " : "Fiyat güncellemesi önerilir: ") + r.get("name"),
-                    String.format(Locale.forLanguageTag("tr-TR"), "Food cost %%%s (hedef %%%s). Mevcut fiyat %s ₺, önerilen %s ₺.",
-                            r.get("replacementFoodCostPercent"), targetFoodCost.stripTrailingZeros().toPlainString(),
-                            fmt((BigDecimal) r.get("salePrice")), fmt((BigDecimal) r.get("suggestedPrice"))),
-                    "/pricing"));
+            if ("LOSS".equals(action)) {
+                // Basabas fiyatinin altinda: oneri olarak basabas ile hedef fiyattan yuksek olani gosterilir
+                BigDecimal breakEven = (BigDecimal) r.get("breakEvenPrice");
+                BigDecimal suggested = (BigDecimal) r.get("suggestedPrice");
+                BigDecimal target = suggested != null && suggested.compareTo(breakEven) > 0 ? suggested : breakEven;
+                out.add(alert("CRITICAL", "Tabak başı zarar: " + r.get("name"),
+                        String.format(Locale.forLanguageTag("tr-TR"),
+                                "Fiyat, porsiyon maliyetini ve genel gider payını karşılamıyor. Mevcut fiyat %s ₺, başabaş %s ₺; önerilen en az %s ₺.",
+                                fmt((BigDecimal) r.get("salePrice")), fmt(breakEven), fmt(target)),
+                        "/pricing"));
+            } else if ("RAISE".equals(action)) {
+                out.add(alert("WARNING", "Fiyat güncellemesi önerilir: " + r.get("name"),
+                        String.format(Locale.forLanguageTag("tr-TR"), "Food cost %%%s (hedef %%%s). Mevcut fiyat %s ₺, önerilen %s ₺.",
+                                r.get("replacementFoodCostPercent"), targetFoodCost.stripTrailingZeros().toPlainString(),
+                                fmt((BigDecimal) r.get("salePrice")), fmt((BigDecimal) r.get("suggestedPrice"))),
+                        "/pricing"));
+            }
         }
         for (Map<String, Object> i : ingredients) {
             BigDecimal cover = (BigDecimal) i.get("daysOfCover");

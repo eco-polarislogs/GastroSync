@@ -102,15 +102,24 @@ public class DataSeeder implements CommandLineRunner {
         ensureDemoUsers();
         demoAccountService.warnIfEnabled();
         try {
-            seedInventory();
-            seedRecipes();
-            seedExpenses();
-            seedSales();
-            seedChat();
+            seedCatalog();
+            // Zengin demo gecmisi (adisyon, gider akisi, kasa, donem) DemoRefreshService tarafindan arka planda
+            // uretilir; o kapaliysa basit ornek kayitlar yuklenir.
+            if (!demoHistorySeeder.isEnabled()) {
+                seedExpenses();
+                seedSales();
+                seedChat();
+            }
             demoHistorySeeder.ensureDemoTables();
         } catch (RuntimeException ex) {
             log.error("Demo verisi yuklenirken hata olustu", ex);
         }
+    }
+
+    /** Demo stok kalemleri ve receteler (tablolar bossa) */
+    public void seedCatalog() {
+        seedInventory();
+        seedRecipes();
     }
 
     private void migrateLegacyPasswords() {

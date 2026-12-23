@@ -111,7 +111,7 @@ public class DemoHistorySeeder {
     private final boolean enabled;
     private final boolean demoEnabled;
 
-    private final Random rnd = new Random(20261118L);
+    private Random rnd = new Random(20261118L);
     private final Map<String, String> names = new HashMap<>();
 
     public DemoHistorySeeder(AppUserRepository userRepository, InventoryItemRepository inventoryRepository,
@@ -145,6 +145,162 @@ public class DemoHistorySeeder {
         this.tx = new TransactionTemplate(transactionManager);
         this.enabled = demoData && demoHistory;
         this.demoEnabled = demoData;
+    }
+
+    // ── Canli demo (gun ici ve gunluk bakim) ──────────────────
+
+    public boolean isEnabled() {
+        return enabled;
+    }
+
+    /** Odenmis son adisyonun gunu; hic yoksa null */
+    public LocalDate lastPaidCheckDay() {
+        return checkRepository.findTopByStatusOrderByClosedAtDesc(TableCheck.PAID)
+                .map(c -> c.getClosedAt() != null ? c.getClosedAt().toLocalDate() : null).orElse(null);
+    }
+
+    /**
+     * Bugunun talep planindan, kapanis saati gecmis ama henuz yazilmamis adisyonlari kaydeder (satis, stok
+     * tuketimi dahil). Plan gune ozgu tohumla uretildigi icin her cagride aynidir; adisyon numarasi zaten varsa
+     * atlanir. Boylece demo restoran gun icinde "canli" gorunur. Ogle/aksam saatlerinde acik masa da acar.
+     * @return eklenen adisyon sayisi
+     */
+    public synchronized int topUpToday() {
+        if (!enabled) return 0;
+        LocalDate today = LocalDate.now();
+        LocalDateTime now = LocalDateTime.now();
+        try {
+            loadNames();
+            runAs("cashier");
+            Map<String, Recipe> menu = new HashMap<>();
+            for (Recipe r : recipeRepository.findAll()) if (r.getName() != null) menu.put(r.getName(), r);
+            List<DiningTable> tables = tableRepository.findAllByOrderByNumberAsc();
+            if (menu.isEmpty() || tables.isEmpty()) return 0;
+            Random shared = rnd;
+            List<PlannedCheck> plan;
+            try {
+                rnd = new Random(today.toEpochDay() * 7919L + 17);
+                plan = planDay(today, 30, 31, menu, tables, null);
+            } finally {
+                rnd = shared;
+            }
+            String prefix = "AD-" + today.format(DAY) + "-";
+            Integer added = tx.execute(s -> {
+                List<InventoryItem> stock = inventoryRepository.findAll();
+                Map<Long, InventoryItem> byId = new HashMap<>();
+                Map<Long, BigDecimal> virtual = new HashMap<>();
+                Map<Long, BigDecimal> avgCost = new HashMap<>();
+                for (InventoryItem i : stock) {
+                    byId.put(i.getId(), i);
+                    virtual.put(i.getId(), i.getCurrentStock() == null ? BigDecimal.ZERO : i.getCurrentStock());
+                    avgCost.put(i.getId(), i.getUnitCost() == null ? BigDecimal.ZERO : i.getUnitCost());
+                }
+                Map<Long, List<RecipeService.ResolvedIngredient>> resolved = new HashMap<>();
+                for (Recipe r : menu.values()) resolved.put(r.getId(), recipeService.resolve(r, stock, false));
+                int count = 0;
+                for (int k = 0; k < plan.size(); k++) {
+                    PlannedCheck c = plan.get(k);
+                    if (c.closedAt().isAfter(now)) break;
+                    if (checkRepository.existsByCheckNo(prefix + String.format("%04d", k + 1))) continue;
+                    recordCheck(today, k + 1, c, resolved, virtual, avgCost, byId);
+                    count++;
+                }
+                if (count > 0) {
+                    String ts = now.format(DateTimeFormatter.ofPattern("dd.MM.yyyy HH:mm"));
+                    for (InventoryItem i : stock) {
+                        BigDecimal left = virtual.get(i.getId());
+                        BigDecimal before = i.getCurrentStock() == null ? BigDecimal.ZERO : i.getCurrentStock();
+                        if (left == null || left.compareTo(before) == 0) continue;
+                        i.setCurrentStock(left.max(BigDecimal.ZERO).setScale(3, RoundingMode.HALF_UP));
+                        i.setLastUpdated(ts);
+                        inventoryRepository.save(i);
+                    }
+                }
+                return count;
+            });
+            int hour = now.getHour();
+            if (hour >= 9 && hour < 23 && checkRepository.countByStatus(TableCheck.OPEN) == 0) {
+                tx.executeWithoutResult(s -> openLiveTables(menu, tables, now));
+            }
+            return added == null ? 0 : added;
+        } finally {
+            SecurityContextHolder.clearContext();
+        }
+    }
+
+    /** Gunluk bakim: dunden acik kalan demo masalarini kapatir (silmez, iptal eder) ve dunun kasa sayimini yazar */
+    public synchronized void dailyMaintenance() {
+        if (!enabled) return;
+        LocalDate today = LocalDate.now();
+        LocalDate yesterday = today.minusDays(1);
+        try {
+            loadNames();
+            runAs("cashier");
+            tx.executeWithoutResult(s -> {
+                for (TableCheck c : checkRepository.findByStatus(TableCheck.OPEN)) {
+                    if (c.getOpenedAt() == null || !c.getOpenedAt().toLocalDate().isBefore(today)) continue;
+                    c.setStatus(TableCheck.CANCELLED);
+                    c.setClosedAt(c.getOpenedAt().toLocalDate().atTime(23, 55));
+                    c.setClosedBy(names.get("cashier"));
+                    c.setCancelReason("Gun sonu: demo masasi kapatildi");
+                    c.setTotalAmount(BigDecimal.ZERO);
+                    checkRepository.save(c);
+                }
+                restockLowItems(today);
+                if (!cashClosingRepository.findByBusinessDateOrderByClosedAtAsc(yesterday).isEmpty()) return;
+                BigDecimal cash = BigDecimal.ZERO, card = BigDecimal.ZERO, meal = BigDecimal.ZERO;
+                List<SalesRecord> sales = salesRepository.findBySoldAtBetweenAndStatusOrderBySoldAtDesc(
+                        yesterday.atStartOfDay(), today.atStartOfDay(), SalesRecord.STATUS_COMPLETED);
+                if (sales.isEmpty()) return;
+                for (SalesRecord r : sales) {
+                    BigDecimal t = r.getTotalPrice() == null ? BigDecimal.ZERO : r.getTotalPrice();
+                    String m = r.getPaymentMethod();
+                    if (SalesService.CASH.equals(m)) cash = cash.add(t);
+                    else if (SalesService.MEAL_CARD.equals(m)) meal = meal.add(t);
+                    else card = card.add(t);
+                }
+                recordCashClosing(yesterday, cash, card, meal);
+            });
+        } finally {
+            SecurityContextHolder.clearContext();
+        }
+    }
+
+    /** Minimum seviyenin iki katinin altina dusen kalemler icin sabah mal kabulu (tedarikci bazinda tek fatura) */
+    private void restockLowItems(LocalDate day) {
+        LocalDateTime now = LocalDateTime.now();
+        Map<String, List<Purchase>> bySupplier = new TreeMap<>();
+        Map<Long, BigDecimal> virtual = new HashMap<>();
+        Map<Long, BigDecimal> avgCost = new HashMap<>();
+        List<InventoryItem> stock = inventoryRepository.findAll();
+        for (InventoryItem i : stock) {
+            BigDecimal min = i.getMinStock();
+            BigDecimal cur = i.getCurrentStock() == null ? BigDecimal.ZERO : i.getCurrentStock().max(BigDecimal.ZERO);
+            BigDecimal cost = i.getUnitCost() == null ? BigDecimal.ZERO : i.getUnitCost();
+            virtual.put(i.getId(), cur);
+            avgCost.put(i.getId(), cost);
+            if (min == null || min.signum() <= 0 || cost.signum() <= 0) continue;
+            if (cur.compareTo(min.multiply(new BigDecimal("2"))) >= 0) continue;
+            BigDecimal qty = roundPurchase(min.multiply(new BigDecimal("5")).subtract(cur), i.getUnit());
+            if (qty.signum() <= 0) continue;
+            String supplier = i.getSupplier() == null || i.getSupplier().isBlank() || "-".equals(i.getSupplier())
+                    ? "Genel Tedarik" : i.getSupplier();
+            bySupplier.computeIfAbsent(supplier, k -> new ArrayList<>()).add(new Purchase(i, qty, cost));
+        }
+        if (bySupplier.isEmpty()) return;
+        runAs("warehouse");
+        int no = 50;
+        for (Map.Entry<String, List<Purchase>> e : bySupplier.entrySet()) {
+            recordPurchase(day, e.getKey(), ++no, e.getValue(), virtual, avgCost, now);
+            for (Purchase p : e.getValue()) {
+                InventoryItem item = p.item();
+                item.setCurrentStock(virtual.get(item.getId()).setScale(3, RoundingMode.HALF_UP));
+                item.setUnitCost(avgCost.get(item.getId()));
+                item.setLastUpdated(now.format(DateTimeFormatter.ofPattern("dd.MM.yyyy HH:mm")));
+                inventoryRepository.save(item);
+            }
+        }
+        runAs("cashier");
     }
 
     // ── Katalog ────────────────────────────────────────────────
@@ -374,7 +530,7 @@ public class DemoHistorySeeder {
         };
         boolean weekend = day.getDayOfWeek() == DayOfWeek.SATURDAY || day.getDayOfWeek() == DayOfWeek.SUNDAY;
         double growth = 1.0 + 0.08 * dayIndex / Math.max(1, totalDays);
-        int guestsTarget = (int) Math.round(74 * dow * growth * (0.9 + rnd.nextDouble() * 0.2));
+        int guestsTarget = (int) Math.round(95 * dow * growth * (0.9 + rnd.nextDouble() * 0.2));
         double breakfastShare = weekend ? 0.24 : 0.07;
         double lunchShare = weekend ? 0.28 : 0.40;
         List<PlannedCheck> out = new ArrayList<>();
@@ -487,7 +643,8 @@ public class DemoHistorySeeder {
         for (InventoryItem i : stock) byId.put(i.getId(), i);
         for (int d = 0; d < totalDays; d++) {
             LocalDate day = start.plusDays(d);
-            List<PlannedCheck> checks = planDay(day, d, totalDays, menu, tables, day.equals(today) ? now.minusMinutes(10) : null);
+            // Bugunun adisyonlari gecmise yazilmaz: gun icinde topUpToday() saat ilerledikce ekler
+            List<PlannedCheck> checks = planDay(day, d, totalDays, menu, tables, day.equals(today) ? day.atStartOfDay() : null);
             plan.add(checks);
             Map<Long, BigDecimal> u = new HashMap<>();
             for (PlannedCheck c : checks) {
@@ -1128,8 +1285,9 @@ public class DemoHistorySeeder {
         String[][] statusPlan = {{CheckItem.SERVED, CheckItem.READY}, {CheckItem.PREPARING, CheckItem.ORDERED},
                 {CheckItem.SERVED, CheckItem.SERVED}, {CheckItem.ORDERED, CheckItem.ORDERED}, {CheckItem.READY, CheckItem.PREPARING},
                 {CheckItem.SERVED, CheckItem.PREPARING}, {CheckItem.ORDERED, CheckItem.READY}};
+        // Acik masalar 9001'den numaralanir: gun ici uretilen adisyon numaralariyla (0001..) cakismaz
         String prefix = "AD-" + now.toLocalDate().format(DAY) + "-";
-        long seq = checkRepository.countByCheckNoStartingWith(prefix);
+        long seq = 9000 + checkRepository.countByCheckNoStartingWith(prefix + "9");
         for (int k = 0; k < numbers.length; k++) {
             int number = numbers[k];
             DiningTable t = tables.stream().filter(x -> x.getNumber() == number).findFirst().orElse(null);

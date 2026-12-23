@@ -22,6 +22,8 @@ public interface TableCheckRepository extends JpaRepository<TableCheck, Long> {
     Optional<TableCheck> findFirstByTableIdAndStatus(Long tableId, String status);
     boolean existsByCheckNo(String checkNo);
     long countByCheckNoStartingWith(String prefix);
+    long countByStatus(String status);
+    Optional<TableCheck> findTopByStatusOrderByClosedAtDesc(String status);
     Page<TableCheck> findByStatusAndClosedAtBetweenOrderByClosedAtDesc(String status, LocalDateTime from, LocalDateTime to, Pageable pageable);
     List<TableCheck> findByStatusAndClosedAtBetween(String status, LocalDateTime from, LocalDateTime to);
 
