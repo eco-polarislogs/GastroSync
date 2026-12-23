@@ -45,7 +45,10 @@ jobs:
           VITE_WS_URL: wss://gastrosync-api-moo5.onrender.com/ws
         run: npm run build
       # Tek sayfa uygulaması: /GastroSync/login gibi doğrudan açılan adresler index.html'e düşsün
-      - run: cp dist/index.html dist/404.html && touch dist/.nojekyll
+      # Google Play'in denetlediği herkese açık sayfalar 200 dönsün diye gerçek dosya olarak da konur
+      - run: |
+          cp dist/index.html dist/404.html && touch dist/.nojekyll
+          for r in login privacy account-deletion; do mkdir -p "dist/$r" && cp dist/index.html "dist/$r/index.html"; done
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist
