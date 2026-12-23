@@ -15,6 +15,7 @@ import AuditLogPage from './pages/AuditLogPage'
 import PricingPage from './pages/PricingPage'
 import PosPage from './pages/PosPage'
 import KitchenPage from './pages/KitchenPage'
+import SetupPage from './pages/SetupPage'
 import UnauthorizedPage from './pages/UnauthorizedPage'
 import { PrivacyPolicyPage, AccountDeletionPage } from './pages/LegalPages'
 import { Loading } from './components/ui'
@@ -99,6 +100,7 @@ export default function App() {
       <Route path="/pricing" element={<ProtectedRoute screen="pricing"><PricingPage /></ProtectedRoute>} />
       <Route path="/users" element={<ProtectedRoute screen="users"><UsersPage /></ProtectedRoute>} />
       <Route path="/audit" element={<ProtectedRoute screen="audit"><AuditLogPage /></ProtectedRoute>} />
+      <Route path="/setup" element={<ProtectedRoute screen="setup"><SetupPage /></ProtectedRoute>} />
       <Route path="/warehouse" element={<WarehouseRoute />} />
 
       <Route path="*" element={<Navigate to="/" replace />} />

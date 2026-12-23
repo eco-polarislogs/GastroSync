@@ -1,11 +1,13 @@
 import React, { useEffect, useMemo } from 'react'
+import { useQuery } from '@tanstack/react-query'
 import { useNavigate } from 'react-router-dom'
 import { FiAlertTriangle, FiArrowRight } from 'react-icons/fi'
 import { useSalesStore, useInventoryStore, useRecipeStore, useAuthStore, hasPermission } from '../store'
 import { useReportSummary } from '../hooks/useExpenseQuery'
 import { useMenuPricing } from '../hooks/usePricingQuery'
 import { TRANSLATIONS } from '../utils/translations'
-import { Card, Stat, StatGrid, DataTable, Badge, Button, ErrorState, EmptyState } from '../components/ui'
+import { Card, Stat, StatGrid, DataTable, Badge, Button, ErrorState, EmptyState, Notice } from '../components/ui'
+import { setupApi } from '../api'
 import { money, pct, num, toNumber, SALES_PAYMENT } from '../utils/format'
 
 const foodCostTone = (p) => (p >= 35 ? 'danger' : p >= 28 ? 'warning' : 'success')
@@ -20,6 +22,10 @@ export default function ManagerDashboard() {
   const { recipes, fetchRecipes } = useRecipeStore()
   const month = useReportSummary(null)
   const pricing = useMenuPricing(30)
+  const user = useAuthStore((s) => s.user)
+  const canSetup = Array.isArray(user?.screens) && user.screens.includes('setup')
+  // Yeni restoran: kurulum eksikse sihirbaza yönlendir (demo sunucuda gösterilmez)
+  const setup = useQuery({ queryKey: ['setup-status'], queryFn: setupApi.status, enabled: canSetup, staleTime: 60000 })
 
   useEffect(() => {
     fetchSales()
@@ -47,6 +53,14 @@ export default function ManagerDashboard() {
 
   return (
     <div className="gs-page animate-fade-in">
+      {setup.data && !setup.data.demoMode && !setup.data.complete && (
+        <Notice tone="info">
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}>
+            <span><strong>Kurulum tamamlanmadı.</strong> Masalarınızı, stok kalemlerinizi ve reçetelerinizi Excel'den tek seferde aktarabilirsiniz.</span>
+            <Button size="sm" onClick={() => navigate('/setup')}>Kurulum sihirbazı <FiArrowRight /></Button>
+          </div>
+        </Notice>
+      )}
       <section className="gs-hero" aria-label="Genel bakış">
         <div className="gs-hero-left">
           <span className="gs-hero-pill"><span className="gs-hero-dot" />{t.heroBadge || 'Restoran işletim & maliyet zekâsı'}</span>

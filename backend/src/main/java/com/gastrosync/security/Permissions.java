@@ -33,7 +33,7 @@ public final class Permissions {
 
     public enum P {
         // Personel & sistem
-        USER_MANAGE, AUDIT_VIEW, ANNOUNCE,
+        USER_MANAGE, AUDIT_VIEW, ANNOUNCE, SETUP_IMPORT,
         // Panolar & raporlar
         DASHBOARD_VIEW, FINANCE_SUMMARY_VIEW, VAT_REPORT_VIEW, JOURNAL_VIEW, CASH_REPORT_VIEW, ZREPORT_VIEW,
         // Gider / fatura
@@ -68,6 +68,7 @@ public final class Permissions {
     static {
         Map<P, String> l = new LinkedHashMap<>();
         l.put(P.USER_MANAGE, "Personel hesabı açma, rol atama, şifre sıfırlama");
+        l.put(P.SETUP_IMPORT, "Kurulum sihirbazı: stok, reçete ve masaları Excel'den toplu aktarma");
         l.put(P.AUDIT_VIEW, "Denetim izini görüntüleme");
         l.put(P.ANNOUNCE, "Ekibe duyuru gönderme");
         l.put(P.DASHBOARD_VIEW, "Yönetim panosu");
@@ -117,13 +118,13 @@ public final class Permissions {
 
         Map<String, Set<P>> rp = new LinkedHashMap<>();
         rp.put(AppRoles.ADMIN, EnumSet.of(
-                P.USER_MANAGE, P.AUDIT_VIEW, P.ANNOUNCE,
+                P.USER_MANAGE, P.AUDIT_VIEW, P.ANNOUNCE, P.SETUP_IMPORT,
                 P.DASHBOARD_VIEW, P.FINANCE_SUMMARY_VIEW, P.VAT_REPORT_VIEW, P.JOURNAL_VIEW, P.CASH_REPORT_VIEW, P.ZREPORT_VIEW,
                 P.EXPENSE_VIEW, P.PERIOD_VIEW, P.CASH_CLOSING_VIEW, P.SALES_VIEW, P.POS_VIEW, P.POS_TABLE_MANAGE,
                 P.RECIPE_VIEW, P.PRICING_VIEW, P.PRICING_FINANCIALS,
                 P.INVENTORY_VIEW, P.INVENTORY_VALUATION));
         rp.put(AppRoles.MANAGER, EnumSet.of(
-                P.ANNOUNCE, P.DASHBOARD_VIEW, P.FINANCE_SUMMARY_VIEW, P.CASH_REPORT_VIEW, P.ZREPORT_VIEW,
+                P.ANNOUNCE, P.SETUP_IMPORT, P.DASHBOARD_VIEW, P.FINANCE_SUMMARY_VIEW, P.CASH_REPORT_VIEW, P.ZREPORT_VIEW,
                 P.EXPENSE_VIEW, P.EXPENSE_APPROVE, P.PERIOD_VIEW, P.CASH_CLOSING_VIEW,
                 P.SALES_VIEW, P.SALES_VOID, P.POS_VIEW, P.POS_TABLE_MANAGE, P.POS_CANCEL_APPROVE, P.POS_DISCOUNT_APPROVE, P.KITCHEN_VIEW,
                 P.RECIPE_VIEW, P.MENU_PRICE_SET, P.PRICING_VIEW, P.PRICING_FINANCIALS,
@@ -150,8 +151,8 @@ public final class Permissions {
         ROLE_PERMISSIONS = Collections.unmodifiableMap(rp);
 
         Map<String, List<String>> rs = new LinkedHashMap<>();
-        rs.put(AppRoles.ADMIN, List.of("dashboard", "users", "pos", "audit", "sales", "accounting", "inventory", "recipes", "pricing"));
-        rs.put(AppRoles.MANAGER, List.of("dashboard", "approvals", "pos", "kitchen", "sales", "inventory", "recipes", "pricing"));
+        rs.put(AppRoles.ADMIN, List.of("dashboard", "users", "pos", "audit", "sales", "accounting", "inventory", "recipes", "pricing", "setup"));
+        rs.put(AppRoles.MANAGER, List.of("dashboard", "approvals", "pos", "kitchen", "sales", "inventory", "recipes", "pricing", "setup"));
         rs.put(AppRoles.ACCOUNTANT, List.of("accounting", "sales", "inventory", "pricing"));
         rs.put(AppRoles.FINANCIAL_ADVISOR, List.of("advisor-ledger", "audit"));
         rs.put(AppRoles.CASHIER, List.of("pos"));

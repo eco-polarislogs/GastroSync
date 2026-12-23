@@ -17,6 +17,7 @@ export const SCREENS = {
   warehouse: { path: '/warehouse', label: 'Depo Terminali' },
   users: { path: '/users', label: 'Personel' },
   audit: { path: '/audit', label: 'Denetim İzi' },
+  setup: { path: '/setup', label: 'Kurulum Sihirbazı' },
 }
 
 const PATH_TO_SCREEN = Object.fromEntries(Object.entries(SCREENS).map(([id, s]) => [s.path, id]))

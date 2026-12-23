@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react'
 import { useNavigate, useLocation } from 'react-router-dom'
 import { useAuthStore, useNotificationStore, ROLES, ROLE_LABELS, ROLE_COLORS } from '../store'
-import { FiHome, FiPackage, FiBook, FiBarChart2, FiUsers, FiDollarSign, FiLogOut, FiMenu, FiX, FiChevronLeft, FiBell, FiCheckCircle, FiGlobe, FiShield, FiTruck, FiKey, FiTrendingUp, FiCheckSquare, FiGrid, FiCoffee } from 'react-icons/fi'
+import { FiHome, FiPackage, FiBook, FiBarChart2, FiUsers, FiDollarSign, FiLogOut, FiMenu, FiX, FiChevronLeft, FiBell, FiCheckCircle, FiGlobe, FiShield, FiTruck, FiKey, FiTrendingUp, FiCheckSquare, FiGrid, FiCoffee, FiUploadCloud } from 'react-icons/fi'
 import { SCREENS, resolveLink } from '../utils/routes'
 import { TRANSLATIONS, SUPPORTED_LANGUAGES, getRoleLabel, getLocalizedNotification } from '../utils/translations'
 import RestaurantTeamChat from './RestaurantTeamChat'
@@ -30,7 +30,7 @@ export default function DashboardLayout({ children }) {
   const SCREEN_ICONS = {
     dashboard: FiHome, approvals: FiCheckSquare, accounting: FiDollarSign, 'advisor-ledger': FiBook,
     pos: FiGrid, kitchen: FiCoffee, sales: FiBarChart2, inventory: FiPackage, recipes: FiBook,
-    pricing: FiTrendingUp, warehouse: FiTruck, users: FiUsers, audit: FiShield,
+    pricing: FiTrendingUp, warehouse: FiTruck, users: FiUsers, audit: FiShield, setup: FiUploadCloud,
   }
   const SCREEN_LABELS = {
     dashboard: t.dashboard, 'advisor-ledger': t.advisorLedger, sales: t.sales, inventory: t.inventory,

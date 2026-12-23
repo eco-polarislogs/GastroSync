@@ -215,3 +215,14 @@
 .kds-ticket--ready { border-left-color: #10b981; }
 
 .gs-avatar { width: 34px; height: 34px; border-radius: 50%; color: #fff; font-weight: 800; font-size: 0.78rem; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
+
+/* Kurulum sihirbazı */
+.gs-setup-steps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.gs-setup-steps li { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border: 1px solid var(--color-border); border-radius: 10px; background: #fff; }
+.gs-setup-steps li.is-done { background: var(--color-surface-alt); }
+.gs-setup-step-icon { font-size: 1.15rem; color: var(--color-text-muted); display: flex; }
+.gs-setup-steps li.is-done .gs-setup-step-icon { color: var(--color-accent); }
+.gs-setup-step-text { flex: 1; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.gs-setup-p { margin: 0 0 12px; color: var(--color-text-secondary); font-size: 0.86rem; line-height: 1.5; }
+.gs-setup-quick { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; align-items: end; }
+.gs-setup .gs-notice { margin-top: 10px; }

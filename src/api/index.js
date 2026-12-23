@@ -56,6 +56,11 @@ export const recipeApi = {
   delete: (id) => del(`/recipes/${id}`),
 }
 
+export const setupApi = {
+  status: () => get('/setup/status'),
+  importData: (payload, dryRun = true) => post(`/setup/import?dryRun=${dryRun}`, payload),
+}
+
 export const analyticsApi = {
   menuPricing: (days) => get('/analytics/menu-pricing', days ? { days } : undefined),
 }
