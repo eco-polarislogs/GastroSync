@@ -33,7 +33,7 @@ public final class Permissions {
 
     public enum P {
         // Personel & sistem
-        USER_MANAGE, AUDIT_VIEW, ANNOUNCE, SETUP_IMPORT,
+        USER_MANAGE, AUDIT_VIEW, ANNOUNCE, SETUP_IMPORT, BUSINESS_PROFILE_EDIT,
         // Panolar & raporlar
         DASHBOARD_VIEW, FINANCE_SUMMARY_VIEW, VAT_REPORT_VIEW, JOURNAL_VIEW, CASH_REPORT_VIEW, ZREPORT_VIEW,
         // Gider / fatura
@@ -68,6 +68,7 @@ public final class Permissions {
     static {
         Map<P, String> l = new LinkedHashMap<>();
         l.put(P.USER_MANAGE, "Personel hesabı açma, rol atama, şifre sıfırlama");
+        l.put(P.BUSINESS_PROFILE_EDIT, "İşletme bilgileri (ad, ünvan, VKN, adres) düzenleme");
         l.put(P.SETUP_IMPORT, "Kurulum sihirbazı: stok, reçete ve masaları Excel'den toplu aktarma");
         l.put(P.AUDIT_VIEW, "Denetim izini görüntüleme");
         l.put(P.ANNOUNCE, "Ekibe duyuru gönderme");
@@ -118,7 +119,7 @@ public final class Permissions {
 
         Map<String, Set<P>> rp = new LinkedHashMap<>();
         rp.put(AppRoles.ADMIN, EnumSet.of(
-                P.USER_MANAGE, P.AUDIT_VIEW, P.ANNOUNCE, P.SETUP_IMPORT,
+                P.USER_MANAGE, P.AUDIT_VIEW, P.ANNOUNCE, P.SETUP_IMPORT, P.BUSINESS_PROFILE_EDIT,
                 P.DASHBOARD_VIEW, P.FINANCE_SUMMARY_VIEW, P.VAT_REPORT_VIEW, P.JOURNAL_VIEW, P.CASH_REPORT_VIEW, P.ZREPORT_VIEW,
                 P.EXPENSE_VIEW, P.PERIOD_VIEW, P.CASH_CLOSING_VIEW, P.SALES_VIEW, P.POS_VIEW, P.POS_TABLE_MANAGE,
                 P.RECIPE_VIEW, P.PRICING_VIEW, P.PRICING_FINANCIALS,

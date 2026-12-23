@@ -20,11 +20,12 @@ GastroSync; stok, reçete maliyeti, POS satışı, gider/fatura onayı, kasa mut
 |---|---|---|
 | Web paneli | https://eco-polarislogs.github.io/GastroSync/ | GitHub Pages (hiç uyumaz) |
 | Web paneli (yedek) | https://gastrosync-web.onrender.com | Render (boşta uyur) |
-| API + WebSocket | https://gastrosync-api-moo5.onrender.com/api | Render (uyanık tutulur) |
+| API + WebSocket (demo) | https://gastrosync-api-moo5.onrender.com/api | Render (açıldığında uyanır) |
+| Gerçek restoran paneli | https://eco-polarislogs.github.io/GastroSync/restoran/ | GitHub Pages → `render.prod.yaml` sunucusu (demo verisi yok, ayrı veritabanı, günde 22 saat açık) |
 | Veritabanı | Neon PostgreSQL | Bulut, süresiz ücretsiz |
 | Android APK (en son) | https://github.com/eco-polarislogs/GastroSync/releases/latest/download/GastroSync.apk | GitHub Releases |
 
-Her şey GitHub'dan otomatik yürür: `main`'e gönderilen değişiklikte `backend/` → Render API'yi, web dosyaları → GitHub Pages'i (`web-pages.yml`), `mobile/` → imzalı APK + AAB'yi (`android-release.yml`) yeniden derler. Kod telefondan/tarayıcıdan (github.dev, Claude Code web) düzenlenip gönderilebilir. Demo hesapları: `admin`, `manager`, `cashier`, `chef`, `warehouse`, `accountant`, `advisor` — şifre `123456`.
+Her şey GitHub'dan otomatik yürür: `main`'e gönderilen değişiklikte `backend/` → Render API'yi, web dosyaları → GitHub Pages'i (`web-pages.yml`), `mobile/` → imzalı APK + AAB'yi (`android-release.yml`) yeniden derler. Kod telefondan/tarayıcıdan (github.dev, Claude Code web) düzenlenip gönderilebilir. Her kurulum tek bir restorana aittir: restoran adı, ticari ünvan, VKN ve adresi işletme sahibi **Kurulum Sihirbazı → İşletme bilgileri** ekranından girer (sunucu ayarına yazılmaz). Demo hesapları: `admin`, `manager`, `cashier`, `chef`, `warehouse`, `accountant`, `advisor` — şifre `123456`.
 
 ## Neden GastroSync?
 

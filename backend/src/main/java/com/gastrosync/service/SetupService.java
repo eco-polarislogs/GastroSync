@@ -57,12 +57,13 @@ public class SetupService {
     private final ObjectMapper objectMapper;
     private final TransactionTemplate tx;
     private final boolean demoMode;
+    private final BusinessProfileService businessProfile;
 
     public SetupService(InventoryItemRepository itemRepository, RecipeRepository recipeRepository,
                         DiningTableRepository tableRepository, AppUserRepository userRepository,
                         InventoryService inventoryService, RecipeService recipeService, PosService posService,
                         AuditService auditService, CurrentUserService currentUserService, ObjectMapper objectMapper,
-                        PlatformTransactionManager transactionManager,
+                        PlatformTransactionManager transactionManager, BusinessProfileService businessProfile,
                         @Value("${gastrosync.seed.demo-data:false}") boolean demoMode) {
         this.itemRepository = itemRepository;
         this.recipeRepository = recipeRepository;
@@ -76,6 +77,7 @@ public class SetupService {
         this.objectMapper = objectMapper;
         this.tx = new TransactionTemplate(transactionManager);
         this.demoMode = demoMode;
+        this.businessProfile = businessProfile;
     }
 
     // ── Durum ──────────────────────────────────────────────────
@@ -96,6 +98,9 @@ public class SetupService {
         out.put("users", users);
         out.put("canApprovePrices", currentUserService.can(Permissions.P.MENU_PRICE_SET));
         List<Map<String, Object>> steps = new ArrayList<>();
+        boolean profile = businessProfile.savedByOwner();
+        steps.add(step("profile", "İşletme bilgileri", profile,
+                profile ? businessProfile.displayName() + (businessProfile.fiscalReady() ? " · VKN girildi" : " · VKN eksik") : "Restoran adı, ünvan, VKN, adres"));
         steps.add(step("tables", "Masalar", tables > 0, tables + " masa"));
         steps.add(step("inventory", "Stok kalemleri", items > 0, items + " kalem"));
         steps.add(step("recipes", "Reçeteler", recipes > 0, recipes + " reçete"));

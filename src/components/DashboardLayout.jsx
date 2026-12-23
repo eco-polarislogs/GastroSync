@@ -7,6 +7,8 @@ import { TRANSLATIONS, SUPPORTED_LANGUAGES, getRoleLabel, getLocalizedNotificati
 import RestaurantTeamChat from './RestaurantTeamChat'
 import websocketService from '../services/websocketService'
 import useLiveSync from '../hooks/useLiveSync'
+import { useQuery } from '@tanstack/react-query'
+import { setupApi } from '../api'
 import { notifySuccess } from '../utils/notify'
 import '../styles/layout.css'
 import '../styles/listbars.css'
@@ -25,6 +27,8 @@ export default function DashboardLayout({ children }) {
   const [notifLimit, setNotifLimit] = useState(15)
 
   const t = TRANSLATIONS[currentLanguage] || TRANSLATIONS.tr
+  // Restoran adı işletme sahibinin girdiği profilden gelir (her kurulum kendi restoranıdır)
+  const profile = useQuery({ queryKey: ['business-profile'], queryFn: setupApi.profile, enabled: !!user, staleTime: 300000 })
 
   // Menü sırası ve içeriği sunucudan gelir (user.screens): her rol yalnızca kendi ekranlarını görür
   const SCREEN_ICONS = {
@@ -212,7 +216,7 @@ export default function DashboardLayout({ children }) {
             <h1 className="layout-page-title">
               {filteredNav.find((n) => n.path === location.pathname)?.label || 'GastroSync'}
             </h1>
-            <span className="layout-breadcrumb">{t.restaurantTitle}</span>
+            <span className="layout-breadcrumb">{profile.data?.displayName || 'GastroSync'}</span>
           </div>
 
           <div className="layout-header-right" style={{ position: 'relative', display: 'flex', alignItems: 'center', gap: '12px' }}>

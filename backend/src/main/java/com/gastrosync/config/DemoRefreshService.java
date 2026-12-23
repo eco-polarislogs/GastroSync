@@ -42,7 +42,7 @@ public class DemoRefreshService {
 
     /** Yeniden uretimde KORUNAN tablolar (diger tum tablolar bosaltilir) */
     private static final Set<String> KEEP = Set.of("users", "refresh_tokens", "device_tokens", "dining_tables",
-            "printers", "audit_logs", "flyway_schema_history");
+            "printers", "audit_logs", "business_profile", "flyway_schema_history");
 
     private final DemoHistorySeeder historySeeder;
     private final DataSeeder dataSeeder;

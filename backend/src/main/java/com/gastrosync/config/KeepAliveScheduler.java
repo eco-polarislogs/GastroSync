@@ -40,10 +40,16 @@ public class KeepAliveScheduler {
     private final int endHour;
     private final HttpClient http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10)).build();
 
-    public KeepAliveScheduler(@Value("${gastrosync.keepalive.url:}") String baseUrl,
+    public KeepAliveScheduler(@Value("${gastrosync.keepalive.enabled:}") String enabledSetting,
+                              @Value("${gastrosync.seed.demo-data:false}") boolean demoMode,
+                              @Value("${gastrosync.keepalive.url:}") String baseUrl,
                               @Value("${gastrosync.keepalive.start-hour:6}") int startHour,
                               @Value("${gastrosync.keepalive.end-hour:5}") int endHour) {
-        this.baseUrl = baseUrl == null ? "" : baseUrl.trim().replaceAll("/+$", "");
+        // Acikca ayarlanmadiysa: gercek restoranda acik, DEMO sunucusunda kapali (demo yalnizca acildiginda uyanir;
+        // ayni Render hesabindaki gercek restoran sunucusu aylik 750 saatlik ucretsiz kotayi kullanabilsin)
+        boolean enabled = enabledSetting == null || enabledSetting.isBlank() ? !demoMode : Boolean.parseBoolean(enabledSetting.trim());
+        if (!enabled && demoMode) log.info("Uyku engelleyici demo sunucusunda kapali (GASTROSYNC_KEEPALIVE_ENABLED=true ile acilir)");
+        this.baseUrl = !enabled || baseUrl == null ? "" : baseUrl.trim().replaceAll("/+$", "");
         this.startHour = startHour;
         this.endHour = endHour;
         if (!this.baseUrl.isEmpty()) {

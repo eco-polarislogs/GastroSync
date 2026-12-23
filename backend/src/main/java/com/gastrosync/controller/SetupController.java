@@ -6,12 +6,14 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.gastrosync.dto.ApiResponse;
+import com.gastrosync.service.BusinessProfileService;
 import com.gastrosync.service.SetupService;
 
 import io.swagger.v3.oas.annotations.Operation;
@@ -23,9 +25,24 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 public class SetupController {
 
     private final SetupService setupService;
+    private final BusinessProfileService businessProfileService;
 
-    public SetupController(SetupService setupService) {
+    public SetupController(SetupService setupService, BusinessProfileService businessProfileService) {
         this.setupService = setupService;
+        this.businessProfileService = businessProfileService;
+    }
+
+    @GetMapping("/business-profile")
+    @Operation(summary = "Isletme bilgileri (her oturum acmis kullanici gorur; restoran adi ekranlarda kullanilir)")
+    public ResponseEntity<ApiResponse<Map<String, Object>>> businessProfile() {
+        return ResponseEntity.ok(ApiResponse.ok("Isletme bilgileri", businessProfileService.view()));
+    }
+
+    @PutMapping("/business-profile")
+    @PreAuthorize("@perm.can('BUSINESS_PROFILE_EDIT')")
+    @Operation(summary = "Isletme bilgilerini kaydet (isletme sahibi / Yonetici)")
+    public ResponseEntity<ApiResponse<Map<String, Object>>> updateBusinessProfile(@RequestBody Map<String, Object> body) {
+        return ResponseEntity.ok(ApiResponse.ok("Isletme bilgileri kaydedildi", businessProfileService.update(body)));
     }
 
     @GetMapping("/status")

@@ -229,3 +229,4 @@
 .gs-setup { min-width: 0; max-width: 100%; }
 .gs-setup code { overflow-wrap: anywhere; word-break: break-word; }
 .gs-setup .gs-card, .gs-setup .gs-notice { min-width: 0; max-width: 100%; box-sizing: border-box; }
+.gs-setup-profile { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }

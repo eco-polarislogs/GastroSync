@@ -53,21 +53,13 @@ public class FiscalService {
     private final CurrentUserService currentUserService;
     private final String provider;
     private final String prefix;
-    private final String companyTitle;
-    private final String companyVkn;
-    private final String companyTaxOffice;
-    private final String companyAddress;
-    private final String companyCity;
+    private final BusinessProfileService businessProfile;
 
     public FiscalService(FiscalDocumentRepository documentRepository, TableCheckRepository checkRepository,
                          SalesRecordRepository salesRepository, AuditService auditService, CurrentUserService currentUserService,
                          @Value("${gastrosync.fiscal.provider:NONE}") String provider,
                          @Value("${gastrosync.fiscal.earsiv-prefix:GSA}") String prefix,
-                         @Value("${gastrosync.company.title:GastroSync Demo Restoran}") String companyTitle,
-                         @Value("${gastrosync.company.vkn:1234567890}") String companyVkn,
-                         @Value("${gastrosync.company.tax-office:Demo Vergi Dairesi}") String companyTaxOffice,
-                         @Value("${gastrosync.company.address:Demo Mah. Ornek Cad. No:1}") String companyAddress,
-                         @Value("${gastrosync.company.city:Istanbul}") String companyCity) {
+                         BusinessProfileService businessProfile) {
         this.documentRepository = documentRepository;
         this.checkRepository = checkRepository;
         this.salesRepository = salesRepository;
@@ -77,11 +69,7 @@ public class FiscalService {
         String p = prefix == null ? "GSA" : prefix.trim().toUpperCase();
         if (!p.matches("^[A-Z0-9]{3}$")) throw new IllegalStateException("gastrosync.fiscal.earsiv-prefix 3 karakter (harf/rakam) olmalidir");
         this.prefix = p;
-        this.companyTitle = companyTitle;
-        this.companyVkn = companyVkn;
-        this.companyTaxOffice = companyTaxOffice;
-        this.companyAddress = companyAddress;
-        this.companyCity = companyCity;
+        this.businessProfile = businessProfile;
     }
 
     public Map<String, Object> status() {
@@ -89,8 +77,8 @@ public class FiscalService {
         m.put("provider", provider);
         m.put("liveSending", false);
         m.put("earsivPrefix", prefix);
-        m.put("companyTitle", companyTitle);
-        m.put("companyVkn", companyVkn);
+        m.put("companyTitle", businessProfile.current().getCompanyTitle());
+        m.put("companyVkn", businessProfile.current().getTaxId());
         m.put("companyConfigured", companyConfigured());
         m.put("message", switch (provider) {
             case "TEST" -> "Test modu: e-Arsiv belgeleri kabul edilmis gibi isaretlenir (GIB'e gonderilmez).";
@@ -102,12 +90,12 @@ public class FiscalService {
     // ── e-Arsiv ────────────────────────────────────────────────
 
     private boolean companyConfigured() {
-        return companyVkn != null && companyVkn.trim().matches("^[0-9]{10,11}$") && companyTitle != null && !companyTitle.isBlank();
+        return businessProfile.fiscalReady();
     }
 
     public FiscalDocument issueEArsiv(Long checkId, String buyerName, String buyerTaxId, String buyerTaxOffice, String buyerEmail) {
         if (!companyConfigured()) {
-            throw new BusinessRuleException("Isletme unvani / VKN tanimli degil. Yonetici GASTROSYNC_COMPANY_TITLE ve GASTROSYNC_COMPANY_VKN ayarlarini girmelidir.");
+            throw new BusinessRuleException("Isletme unvani / VKN tanimli degil. Isletme sahibi Kurulum ekraninda isletme bilgilerini girmelidir.");
         }
         TableCheck c = paidCheck(checkId);
         for (FiscalDocument d : documentRepository.findByCheckIdOrderByCreatedAtAsc(c.getId())) {
@@ -282,6 +270,12 @@ public class FiscalService {
 
     /** UBL-TR 1.2 e-Arsiv fatura (imza ve XSLT entegrator tarafindan eklenir). */
     String ublInvoice(FiscalDocument d, List<SalesRecord> lines) {
+        com.gastrosync.model.BusinessProfile bp = businessProfile.current();
+        String companyTitle = bp.getCompanyTitle();
+        String companyVkn = bp.getTaxId();
+        String companyTaxOffice = bp.getTaxOffice();
+        String companyAddress = bp.getAddress();
+        String companyCity = bp.getCity();
         Map<BigDecimal, BigDecimal[]> byRate = new TreeMap<>();
         StringBuilder lineXml = new StringBuilder();
         BigDecimal net = BigDecimal.ZERO;

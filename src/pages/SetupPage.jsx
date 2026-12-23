@@ -1,4 +1,4 @@
-import React, { useMemo, useRef, useState } from 'react'
+import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { FiDownload, FiUpload, FiCheckCircle, FiCircle, FiAlertTriangle, FiArrowRight, FiGrid, FiRefreshCw } from 'react-icons/fi'
@@ -7,7 +7,7 @@ import { setupApi } from '../api'
 import { downloadTemplate, parseWorkbook } from '../utils/setupExcel'
 import { notifySuccess, notifyError } from '../utils/notify'
 
-const STEP_LINKS = { tables: '/pos', inventory: '/inventory', recipes: '/recipes', prices: '/pricing', users: '/users' }
+const STEP_LINKS = { profile: '#profile',  tables: '/pos', inventory: '/inventory', recipes: '/recipes', prices: '/pricing', users: '/users' }
 const SHEET_TABS = [
   { id: 'items', label: 'Stok' },
   { id: 'recipes', label: 'Reçeteler' },
@@ -17,6 +17,76 @@ const STATUS = {
   CREATE: { tone: 'success', label: 'Eklenecek' },
   SKIP: { tone: 'neutral', label: 'Atlanacak' },
   ERROR: { tone: 'danger', label: 'Hatalı' },
+}
+
+const PROFILE_FIELDS = [
+  { key: 'restaurantName', label: 'Restoran adı', required: true, max: 80, hint: 'Ekranlarda ve fiş başlığında görünür' },
+  { key: 'companyTitle', label: 'Ticari ünvan', max: 200, hint: 'Vergi levhasındaki tam ünvan (e-Arşiv için gerekli)' },
+  { key: 'taxId', label: 'VKN / TCKN', max: 14, hint: 'Şirket: 10 haneli VKN · şahıs işletmesi: 11 haneli TCKN' },
+  { key: 'taxOffice', label: 'Vergi dairesi', max: 80 },
+  { key: 'address', label: 'Adres', max: 250 },
+  { key: 'city', label: 'Şehir', max: 60 },
+  { key: 'phone', label: 'Telefon', max: 30 },
+  { key: 'receiptFooter', label: 'Fiş alt notu', max: 120, hint: 'Ör. "Afiyet olsun!"' },
+]
+
+/** İşletme bilgileri: her kurulum tek bir restorandır; bilgileri işletme sahibi (Yönetici) girer */
+function BusinessProfileCard({ onSaved }) {
+  const queryClient = useQueryClient()
+  const profile = useQuery({ queryKey: ['business-profile'], queryFn: setupApi.profile })
+  const [form, setForm] = useState(null)
+  const [saving, setSaving] = useState(false)
+  useEffect(() => {
+    if (profile.data && form == null) {
+      setForm(Object.fromEntries(PROFILE_FIELDS.map((f) => [f.key, profile.data[f.key] || ''])))
+    }
+  }, [profile.data, form])
+  if (profile.isLoading || !form) return <Card title="İşletme bilgileri"><Loading /></Card>
+  if (profile.isError) return <Card title="İşletme bilgileri"><ErrorState message={profile.error?.message} onRetry={profile.refetch} /></Card>
+  const p = profile.data
+  const save = async () => {
+    setSaving(true)
+    try {
+      await setupApi.saveProfile(form)
+      notifySuccess('İşletme bilgileri kaydedildi', 'Kurulum')
+      queryClient.invalidateQueries({ queryKey: ['business-profile'] })
+      onSaved?.()
+    } catch (err) {
+      notifyError(err.message, 'Kaydedilemedi')
+    } finally {
+      setSaving(false)
+    }
+  }
+  return (
+    <div id="profile">
+      <Card
+        title="İşletme bilgileri"
+        extra={p.saved ? <Badge tone={p.fiscalReady ? 'success' : 'warning'}>{p.fiscalReady ? 'Fiş / e-Arşiv hazır' : 'VKN / ünvan eksik'}</Badge> : <Badge tone="warning">Girilmedi</Badge>}
+      >
+        {!p.canEdit && <Notice tone="info">Bu bilgileri yalnızca işletme sahibi (Yönetici hesabı) değiştirebilir.</Notice>}
+        <div className="gs-setup-profile">
+          {PROFILE_FIELDS.map((f) => (
+            <Field key={f.key} label={f.label} required={f.required} hint={f.hint}>
+              <input
+                className="gs-input"
+                value={form[f.key]}
+                maxLength={f.max}
+                disabled={!p.canEdit}
+                inputMode={f.key === 'taxId' ? 'numeric' : undefined}
+                onChange={(e) => setForm({ ...form, [f.key]: e.target.value })}
+              />
+            </Field>
+          ))}
+        </div>
+        {p.canEdit && (
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, marginTop: 12, flexWrap: 'wrap' }}>
+            <span className="gs-muted">{p.updatedAt ? `Son değişiklik: ${p.updatedBy || ''} · ${new Date(p.updatedAt).toLocaleString('tr-TR')}` : 'Henüz kaydedilmedi'}</span>
+            <Button loading={saving} disabled={!form.restaurantName.trim()} onClick={save}><FiCheckCircle /> Kaydet</Button>
+          </div>
+        )}
+      </Card>
+    </div>
+  )
 }
 
 /**
@@ -144,7 +214,9 @@ export default function SetupPage() {
                 <span className="gs-muted">{step.detail}</span>
               </div>
               {STEP_LINKS[step.id] && (
-                <Button variant="secondary" size="sm" onClick={() => navigate(STEP_LINKS[step.id])}>Aç <FiArrowRight /></Button>
+                <Button variant="secondary" size="sm" onClick={() => (STEP_LINKS[step.id].startsWith('#')
+                  ? document.getElementById(STEP_LINKS[step.id].slice(1))?.scrollIntoView({ behavior: 'smooth' })
+                  : navigate(STEP_LINKS[step.id]))}>Aç <FiArrowRight /></Button>
               )}
             </li>
           ))}
@@ -153,6 +225,8 @@ export default function SetupPage() {
           <Notice tone="info">Aktarılan reçetelerin satış fiyatını İşletme Müdürü <strong>Menü &amp; Maliyet</strong> ekranında onaylar; onaylanana kadar yemek kasada satılamaz.</Notice>
         )}
       </Card>
+
+      <BusinessProfileCard onSaved={() => status.refetch()} />
 
       <div className="gs-grid-2">
         <Card title="1 · Şablonu indirin ve doldurun">

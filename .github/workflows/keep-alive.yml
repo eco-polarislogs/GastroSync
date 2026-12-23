@@ -1,30 +1,39 @@
-# Bulut sunucusunu uyanık tutar (Render ücretsiz planı 15 dk boşta kalınca uyur).
-# 03:00-01:59 UTC = 06:00-04:59 Türkiye (gün 23 saat; aylık ~713 saat < 750 saatlik ücretsiz kota).
-# Web paneli GitHub Pages'te olduğu için Render kotası neredeyse tamamen API'ye kalır.
-# Sunucu kendini de pingler (KeepAliveScheduler);
-# bu iş akışı sabah ilk uyandırmayı yapar ve gün boyu yedek görevi görür.
-# Not: GitHub, 60 gün commit olmayan depolarda zamanlanmış iş akışlarını durdurur;
-# Actions sekmesinden "Enable workflow" ile yeniden açılır.
+# GERÇEK RESTORAN sunucusunu uyanık tutar (Render ücretsiz planı 15 dk boşta kalınca uyur).
+#
+# Adres depo değişkeninden okunur: Settings → Secrets and variables → Actions → Variables → PROD_API_URL
+# (ör. https://gastrosync-restoran-xxxx.onrender.com). Tanımlı değilse hiçbir şey yapmaz.
+# Demo sunucusu bilerek pinglenmez: yalnızca açıldığında uyanır, böylece aynı Render hesabındaki
+# 750 saatlik aylık ücretsiz kota gerçek restorana kalır.
+#
+# 03:00-00:59 UTC = 06:00-03:59 Türkiye (günde 22 saat ≈ 682 saat/ay). Sunucu kendini de pingler
+# (KeepAliveScheduler); bu iş akışı sabah ilk uyandırmayı yapar ve gün boyu yedek görevi görür.
+# Not: GitHub, 60 gün commit olmayan depolarda zamanlanmış iş akışlarını durdurur; Actions sekmesinden
+# "Enable workflow" ile yeniden açılır.
 name: Sunucuyu uyanik tut
 
 on:
   schedule:
-    - cron: "*/10 0-1,3-23 * * *"
+    - cron: "*/10 0,3-23 * * *"
   workflow_dispatch:
 
 jobs:
   ping:
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    env:
+      PROD_API_URL: ${{ vars.PROD_API_URL }}
     steps:
-      - name: API sunucusunu uyandir
+      - name: Gercek restoran sunucusunu uyandir
         run: |
-          for url in \
-            "https://gastrosync-api-moo5.onrender.com/actuator/health/liveness" ; do
-            for i in 1 2 3; do
-              code=$(curl -s -o /dev/null -w "%{http_code}" --max-time 150 "$url" || true)
-              echo "$url -> $code"
-              [ "$code" = "200" ] && break
-              sleep 10
-            done
+          if [ -z "$PROD_API_URL" ]; then
+            echo "PROD_API_URL tanimli degil; atlandi."
+            exit 0
+          fi
+          url="${PROD_API_URL%/}"
+          url="${url%/api}/actuator/health/liveness"
+          for i in 1 2 3; do
+            code=$(curl -s -o /dev/null -w "%{http_code}" --max-time 150 "$url" || true)
+            echo "$url -> $code"
+            [ "$code" = "200" ] && exit 0
+            sleep 10
           done

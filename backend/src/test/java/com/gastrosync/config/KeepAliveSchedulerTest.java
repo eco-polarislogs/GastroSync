@@ -25,6 +25,9 @@ class KeepAliveSchedulerTest {
 
     @Test
     void adresYoksaHicbirSeyYapmaz() {
-        new KeepAliveScheduler("", 0, 0).ping();
+        new KeepAliveScheduler("", false, "", 0, 0).ping();
+        // Demo sunucusu varsayilan olarak kendini uyanik tutmaz; kapaliyken hic istek atilmaz
+        new KeepAliveScheduler("", true, "https://ornek.invalid", 0, 0).ping();
+        new KeepAliveScheduler("false", false, "https://ornek.invalid", 0, 0).ping();
     }
 }

@@ -1,9 +1,9 @@
-# Web panelini GitHub Pages'te yayınlar: https://eco-polarislogs.github.io/GastroSync/
-#
-# Neden: Render ücretsiz web servisi boşta uyur ve ilk açılış 1-2 dk sürer. GitHub Pages statik
-# barındırmadır; hiç uyumaz, bilgisayar gerektirmez. Panel doğrudan bulut API'ye bağlanır
-# (CORS backend'de gastrosync.cors.extra-origins ile izinli).
-# main'e her gönderimde (web dosyaları değiştiyse) otomatik yeniden yayınlanır.
+# Web panellerini GitHub Pages'te yayınlar (hiç uyumaz, bilgisayar gerektirmez):
+#   Demo:            https://eco-polarislogs.github.io/GastroSync/            → demo sunucusu
+#   Gerçek restoran: https://eco-polarislogs.github.io/GastroSync/restoran/   → PROD_API_URL değişkenindeki sunucu
+# Gerçek restoran paneli yalnızca depo değişkeni PROD_API_URL tanımlıysa derlenir
+# (Settings → Secrets and variables → Actions → Variables; ör. https://gastrosync-restoran-xxxx.onrender.com/api).
+# İki panel oturumları karışmasın diye ayrı tarayıcı anahtarları kullanır (VITE_STORAGE_SUFFIX).
 name: Web paneli (GitHub Pages)
 
 on:
@@ -31,6 +31,10 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
+    env:
+      PROD_API_URL: ${{ vars.PROD_API_URL }}
+      # Tek sayfa uygulamasının doğrudan açılabilen adresleri (200 dönsün; Google Play gizlilik sayfaları dahil)
+      ROUTES: login change-password unauthorized privacy account-deletion dashboard approvals accounting advisor-ledger pos kitchen sales inventory recipes pricing warehouse users audit setup
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -38,17 +42,29 @@ jobs:
           node-version: 20
           cache: npm
       - run: npm ci --no-audit --no-fund
-      - name: Derle
+
+      - name: Demo paneli
         env:
           VITE_BASE: /GastroSync/
           VITE_API_URL: https://gastrosync-api-moo5.onrender.com/api
           VITE_WS_URL: wss://gastrosync-api-moo5.onrender.com/ws
-        run: npm run build
-      # Tek sayfa uygulaması: /GastroSync/login gibi doğrudan açılan adresler index.html'e düşsün
-      # Google Play'in denetlediği herkese açık sayfalar 200 dönsün diye gerçek dosya olarak da konur
-      - run: |
+        run: |
+          npx vite build --outDir dist
           cp dist/index.html dist/404.html && touch dist/.nojekyll
-          for r in login privacy account-deletion; do mkdir -p "dist/$r" && cp dist/index.html "dist/$r/index.html"; done
+          for r in $ROUTES; do mkdir -p "dist/$r" && cp dist/index.html "dist/$r/index.html"; done
+
+      - name: Gercek restoran paneli
+        if: env.PROD_API_URL != ''
+        run: |
+          api="${PROD_API_URL%/}"
+          case "$api" in */api) ;; *) api="$api/api" ;; esac
+          ws="$(echo "${api%/api}" | sed 's#^https://#wss://#; s#^http://#ws://#')/ws"
+          echo "API: $api  WS: $ws"
+          VITE_BASE=/GastroSync/restoran/ VITE_API_URL="$api" VITE_WS_URL="$ws" VITE_STORAGE_SUFFIX=restoran \
+            npx vite build --outDir dist-restoran
+          rm -rf dist/restoran && mv dist-restoran dist/restoran
+          for r in $ROUTES; do mkdir -p "dist/restoran/$r" && cp dist/restoran/index.html "dist/restoran/$r/index.html"; done
+
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist

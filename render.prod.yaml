@@ -1,0 +1,62 @@
+# GastroSync — GERÇEK RESTORAN kurulumu (Render Blueprint)
+#
+# Demo (render.yaml) ile aynı kod, ayrı sunucu ve AYRI veritabanı. Demo verisi YOKTUR; restoran boş başlar ve
+# işletme sahibi kendi bilgilerini (ad, ünvan, VKN, adres), masalarını, stok ve reçetelerini uygulamadaki
+# Kurulum Sihirbazı'ndan girer. Her restoran kendi sunucusunu ve veritabanını kullanır; veriler birbirine karışmaz.
+#
+# Kurulum: dashboard.render.com → New → Blueprint → bu depo → "Blueprint Path": render.prod.yaml → Apply.
+# Apply sırasında sorulan değerler (koda yazılmaz):
+#   SPRING_DATASOURCE_URL / USERNAME / PASSWORD  Bu restorana ait Neon veritabanı (demo veritabanı DEĞİL)
+#   GASTROSYNC_ADMIN_PASSWORD                    İşletme sahibinin ilk giriş şifresi (ilk girişte değiştirilir)
+#
+# Ücretsiz plan: aynı Render hesabındaki tüm sunucular ayda 750 saati paylaşır. Bu sunucu günde 22 saat
+# (06:00-04:00) uyanık tutulur ≈ 682 saat; demo sunucusu yalnızca açıldığında uyanır (kalan ~68 saat).
+
+services:
+  - type: web
+    name: gastrosync-restoran
+    runtime: docker
+    region: frankfurt
+    plan: free
+    rootDir: backend
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /actuator/health
+    envVars:
+      - key: PORT
+        value: "8080"
+      - key: SPRING_PROFILES_ACTIVE
+        value: prod
+      - key: JAVA_OPTS
+        value: "-XX:+UseSerialGC -XX:MaxRAMPercentage=60 -XX:MaxMetaspaceSize=160m -Xss512k -XX:+ExitOnOutOfMemoryError -XX:TieredStopAtLevel=1 -Duser.timezone=Europe/Istanbul"
+      - key: SPRING_DATASOURCE_URL
+        sync: false
+      - key: SPRING_DATASOURCE_USERNAME
+        sync: false
+      - key: SPRING_DATASOURCE_PASSWORD
+        sync: false
+      - key: DB_POOL_SIZE
+        value: "5"
+      - key: DB_MIN_IDLE
+        value: "0"
+      # Gerçek restoran: demo verisi ve demo hesap düğmeleri KAPALI
+      - key: GASTROSYNC_SEED_DEMO_DATA
+        value: "false"
+      # İlk açılışta veritabanı boşsa 'admin' hesabı bu şifreyle açılır; ilk girişte değiştirmek zorunludur
+      - key: GASTROSYNC_ADMIN_PASSWORD
+        sync: false
+      - key: GASTROSYNC_JWT_SECRET
+        generateValue: true
+      - key: GASTROSYNC_KEEPALIVE_ENABLED
+        value: "true"
+      - key: GASTROSYNC_KEEPALIVE_START_HOUR
+        value: "6"
+      - key: GASTROSYNC_KEEPALIVE_END_HOUR
+        value: "4"
+      # Web paneli GitHub Pages'te: https://eco-polarislogs.github.io/GastroSync/restoran/ (koken kodda izinli)
+      - key: CORS_ALLOWED_ORIGINS
+        value: https://eco-polarislogs.github.io
+      # e-Arşiv entegratörü tanımlanana kadar belge XML'i taslak olarak üretilir (GİB'e gönderilmez)
+      - key: GASTROSYNC_FISCAL_PROVIDER
+        value: NONE
+      - key: TZ
+        value: Europe/Istanbul

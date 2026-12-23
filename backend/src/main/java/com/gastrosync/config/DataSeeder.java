@@ -58,6 +58,7 @@ public class DataSeeder implements CommandLineRunner {
     private final SalesService salesService;
     private final DemoAccountService demoAccountService;
     private final DemoHistorySeeder demoHistorySeeder;
+    private final com.gastrosync.service.BusinessProfileService businessProfileService;
     private final PasswordEncoder passwordEncoder;
     private final ObjectMapper objectMapper;
     private final boolean demoData;
@@ -68,6 +69,7 @@ public class DataSeeder implements CommandLineRunner {
                       ExpenseRepository expenseRepository, ExpensePaymentRepository paymentRepository,
                       ChatMessageRepository chatRepository, InventoryService inventoryService,
                       SalesService salesService, DemoAccountService demoAccountService, DemoHistorySeeder demoHistorySeeder,
+                      com.gastrosync.service.BusinessProfileService businessProfileService,
                       PasswordEncoder passwordEncoder, ObjectMapper objectMapper,
                       @Value("${gastrosync.seed.demo-data:false}") boolean demoData,
                       @Value("${gastrosync.seed.admin-password:}") String adminPassword) {
@@ -82,6 +84,7 @@ public class DataSeeder implements CommandLineRunner {
         this.salesService = salesService;
         this.demoAccountService = demoAccountService;
         this.demoHistorySeeder = demoHistorySeeder;
+        this.businessProfileService = businessProfileService;
         this.passwordEncoder = passwordEncoder;
         this.objectMapper = objectMapper;
         this.demoData = demoData;
@@ -102,6 +105,7 @@ public class DataSeeder implements CommandLineRunner {
         ensureDemoUsers();
         demoAccountService.warnIfEnabled();
         try {
+            businessProfileService.seedDemoProfile();
             seedCatalog();
             // Zengin demo gecmisi (adisyon, gider akisi, kasa, donem) DemoRefreshService tarafindan arka planda
             // uretilir; o kapaliysa basit ornek kayitlar yuklenir.

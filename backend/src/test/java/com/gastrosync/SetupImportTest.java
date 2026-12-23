@@ -5,6 +5,8 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.math.BigDecimal;
@@ -28,7 +30,10 @@ import com.gastrosync.repository.DiningTableRepository;
 import com.gastrosync.repository.InventoryItemRepository;
 import com.gastrosync.repository.RecipeRepository;
 import com.gastrosync.security.JwtTokenProvider;
+import com.gastrosync.service.BusinessProfileService;
+import com.gastrosync.service.FiscalService;
 import com.gastrosync.service.SetupService;
+import org.springframework.http.MediaType;
 import com.gastrosync.support.TestAuth;
 
 @SpringBootTest
@@ -43,6 +48,8 @@ class SetupImportTest {
     @Autowired DiningTableRepository tableRepository;
     @Autowired MockMvc mvc;
     @Autowired JwtTokenProvider jwt;
+    @Autowired BusinessProfileService businessProfileService;
+    @Autowired FiscalService fiscalService;
 
     @AfterEach
     void cleanup() {
@@ -118,5 +125,30 @@ class SetupImportTest {
                 .andExpect(status().isForbidden());
         mvc.perform(get("/api/setup/status").header("Authorization", TestAuth.bearer(userRepository, jwt, "admin")))
                 .andExpect(status().isOk());
+    }
+
+    @Test
+    @DisplayName("Isletme bilgilerini yalnizca sahibi (Yonetici) girer; fis ve e-Arsiv bu bilgiyi kullanir")
+    void businessProfileOwnedByAdmin() throws Exception {
+        String body = "{\"restaurantName\":\"Kebapçı Hasan\",\"companyTitle\":\"Hasan Gıda Ltd. Şti.\",\"taxId\":\"98765 43210\","
+                + "\"taxOffice\":\"Kadıköy\",\"address\":\"Moda Cad. 5\",\"city\":\"İstanbul\",\"receiptFooter\":\"Yine bekleriz\"}";
+        mvc.perform(put("/api/setup/business-profile").header("Authorization", TestAuth.bearer(userRepository, jwt, "manager"))
+                        .contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isForbidden());
+        mvc.perform(put("/api/setup/business-profile").header("Authorization", TestAuth.bearer(userRepository, jwt, "admin"))
+                        .contentType(MediaType.APPLICATION_JSON).content(body.replace("98765 43210", "12345")))
+                .andExpect(status().isBadRequest());
+        mvc.perform(put("/api/setup/business-profile").header("Authorization", TestAuth.bearer(userRepository, jwt, "admin"))
+                        .contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.taxId").value("9876543210"))
+                .andExpect(jsonPath("$.data.saved").value(true));
+        mvc.perform(get("/api/setup/business-profile").header("Authorization", TestAuth.bearer(userRepository, jwt, "cashier")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.displayName").value("Kebapçı Hasan"))
+                .andExpect(jsonPath("$.data.canEdit").value(false));
+        assertEquals("Yine bekleriz", businessProfileService.receiptFooter());
+        assertEquals("9876543210", fiscalService.status().get("companyVkn"));
+        assertEquals(Boolean.TRUE, fiscalService.status().get("companyConfigured"));
     }
 }

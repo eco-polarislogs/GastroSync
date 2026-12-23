@@ -59,6 +59,8 @@ export const recipeApi = {
 export const setupApi = {
   status: () => get('/setup/status'),
   importData: (payload, dryRun = true) => post(`/setup/import?dryRun=${dryRun}`, payload),
+  profile: () => get('/setup/business-profile'),
+  saveProfile: (data) => put('/setup/business-profile', data),
 }
 
 export const analyticsApi = {

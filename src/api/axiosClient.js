@@ -13,10 +13,13 @@ import axios from 'axios'
  */
 export const API_BASE_URL = import.meta.env.VITE_API_URL || '/api'
 
-export const TOKEN_KEY = 'gastrosync_token'
-export const USER_KEY = 'gastrosync_user'
-export const REFRESH_KEY = 'gastrosync_refresh'
-export const EXPIRES_KEY = 'gastrosync_token_exp'
+// Aynı alan adında birden fazla kurulum (ör. demo /GastroSync/ ve gerçek restoran /GastroSync/restoran/)
+// yayınlandığında oturumlar karışmasın: derlemede VITE_STORAGE_SUFFIX verilirse anahtarlar ayrışır.
+const SUFFIX = import.meta.env.VITE_STORAGE_SUFFIX ? `_${import.meta.env.VITE_STORAGE_SUFFIX}` : ''
+export const TOKEN_KEY = `gastrosync_token${SUFFIX}`
+export const USER_KEY = `gastrosync_user${SUFFIX}`
+export const REFRESH_KEY = `gastrosync_refresh${SUFFIX}`
+export const EXPIRES_KEY = `gastrosync_token_exp${SUFFIX}`
 
 export const axiosClient = axios.create({
   baseURL: API_BASE_URL,

@@ -20,7 +20,6 @@ import java.util.concurrent.Executors;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
 import com.gastrosync.exception.BusinessRuleException;
@@ -51,8 +50,7 @@ public class PrintService {
     private final NotificationService notificationService;
     private final AuditService auditService;
     private final CurrentUserService currentUserService;
-    private final String restaurantName;
-    private final String restaurantFooter;
+    private final com.gastrosync.service.BusinessProfileService businessProfile;
     private final ExecutorService executor = Executors.newSingleThreadExecutor(r -> {
         Thread t = new Thread(r, "gastrosync-print");
         t.setDaemon(true);
@@ -62,15 +60,13 @@ public class PrintService {
     public PrintService(PrinterRepository printerRepository, PrintJobRepository jobRepository,
                         NotificationService notificationService, AuditService auditService,
                         CurrentUserService currentUserService,
-                        @Value("${gastrosync.restaurant.name:GastroSync Restoran}") String restaurantName,
-                        @Value("${gastrosync.restaurant.receipt-footer:Afiyet olsun!}") String restaurantFooter) {
+                        com.gastrosync.service.BusinessProfileService businessProfile) {
         this.printerRepository = printerRepository;
         this.jobRepository = jobRepository;
         this.notificationService = notificationService;
         this.auditService = auditService;
         this.currentUserService = currentUserService;
-        this.restaurantName = restaurantName;
-        this.restaurantFooter = restaurantFooter;
+        this.businessProfile = businessProfile;
     }
 
     // ── Yazici tanimlari ───────────────────────────────────────
@@ -119,7 +115,7 @@ public class PrintService {
         Printer p = printerRepository.findById(printerId).orElseThrow(() -> new ResourceNotFoundException("Yazici bulunamadi: " + printerId));
         EscPos e = new EscPos(p.getCharsPerLine());
         e.center().bold(true).big(true).line("TEST").big(false).bold(false)
-                .line(restaurantName).line(p.getName() + " · " + stationLabel(p.getStation()))
+                .line(businessProfile.displayName()).line(p.getName() + " · " + stationLabel(p.getStation()))
                 .line(LocalDateTime.now().format(TS)).left().rule()
                 .line("Turkce karakter: ı İ ş Ş ğ Ğ ü Ü ö Ö ç Ç").pair("Sol", "Sag").rule().cut();
         return enqueue(p, "TEST", "Test baskisi", e.bytes());
@@ -169,7 +165,7 @@ public class PrintService {
         List<PrintJob> jobs = new ArrayList<>();
         for (Printer p : targets) {
             EscPos e = new EscPos(p.getCharsPerLine());
-            e.center().bold(true).big(true).line(restaurantName).big(false).bold(false)
+            e.center().bold(true).big(true).line(businessProfile.displayName()).big(false).bold(false)
                     .line(receipt ? "BILGI FISI" : "ADISYON DOKUMU")
                     .line("Masa " + check.get("tableNumber") + " · " + check.get("checkNo"))
                     .line(LocalDateTime.now().format(TS)).left().rule();
@@ -202,7 +198,7 @@ public class PrintService {
             }
             e.rule().center();
             if (receipt) e.wrap("Bu belge bilgi amaclidir; mali belge yerine gecmez. Mali belgeniz ayrica verilir.", null);
-            e.line(restaurantFooter).left().cut();
+            e.line(businessProfile.receiptFooter()).left().cut();
             jobs.add(enqueue(p, receipt ? "RECEIPT" : "BILL", "Masa " + check.get("tableNumber") + " · " + (receipt ? "Fis" : "Adisyon"), e.bytes()));
         }
         return jobs;
