@@ -180,6 +180,64 @@ class SplitPaymentFiscalPrintTest {
     }
 
     @Test
+    @DisplayName("Yonetim panosu: odenen adisyon donem gostergelerine, trende ve kirilimlara yansir; kasiyer panoyu goremez")
+    void managementDashboard() throws Exception {
+        long checkId = openCheckWithItems(939);
+        call(post("/api/pos/checks/" + checkId + "/payments"), "cashier", "{\"paymentMethod\":\"CASH\"}");
+
+        JsonNode d = call(get("/api/analytics/dashboard"), "manager", null);
+        assertEquals(1, d.path("days").asInt());
+        assertEquals("HOUR", d.path("trendUnit").asText());
+        assertEquals(24, d.path("trend").size());
+        assertTrue(d.path("kpis").path("checks").path("value").asDouble() >= 1);
+        assertTrue(d.path("kpis").path("revenue").path("value").asDouble() > 0);
+        assertTrue(d.path("kpis").path("avgCheck").path("value").asDouble() > 0);
+        assertTrue(d.path("products").size() >= 1);
+        assertTrue(d.path("payments").size() >= 1);
+        assertTrue(d.path("staff").size() >= 1);
+        assertTrue(d.path("live").has("occupancyPercent"));
+        assertTrue(d.path("lossPrevention").has("lossTotal"));
+
+        // Cok gunlu donem: gun gun trend; ters verilen tarihler duzeltilir
+        String today = java.time.LocalDate.now().toString();
+        String weekAgo = java.time.LocalDate.now().minusDays(6).toString();
+        JsonNode w = call(get("/api/analytics/dashboard?from=" + today + "&to=" + weekAgo), "admin", null);
+        assertEquals(7, w.path("days").asInt());
+        assertEquals("DAY", w.path("trendUnit").asText());
+        assertEquals(7, w.path("trend").size());
+
+        mvc.perform(get("/api/analytics/dashboard?from=2020-01-01&to=2026-01-01").header("Authorization", auth("manager")))
+                .andExpect(status().isBadRequest());
+        mvc.perform(get("/api/analytics/dashboard").header("Authorization", auth("cashier")))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    @DisplayName("Fis gorseli: yazici olmadan bilgi fisi ekranda uretilir; isletme kimligi, kalemler, toplam ve odeme yer alir")
+    void receiptPreviewWithoutPrinter() throws Exception {
+        long checkId = openCheckWithItems(937);
+        JsonNode bill = call(get("/api/print/checks/" + checkId + "/preview?type=BILL"), "cashier", null);
+        assertEquals("BILL", bill.path("type").asText());
+        call(post("/api/pos/checks/" + checkId + "/payments"), "cashier", "{\"paymentMethod\":\"CASH\"}");
+
+        JsonNode r = call(get("/api/print/checks/" + checkId + "/preview?type=RECEIPT"), "cashier", null);
+        assertEquals("RECEIPT", r.path("type").asText());
+        JsonNode rows = r.path("rows");
+        assertTrue(rows.isArray() && rows.size() > 8);
+        StringBuilder all = new StringBuilder();
+        rows.forEach(row -> all.append(row.path("text").asText()).append(' ').append(row.path("right").asText()).append('\n'));
+        String text = all.toString();
+        assertTrue(text.contains("BİLGİ FİŞİ"), text);
+        assertTrue(text.contains("TOPLAM"), text);
+        assertTrue(text.contains("2 x "), "Kalem satiri olmali: " + text);
+        assertTrue(text.contains("Nakit"), "Odeme satiri olmali: " + text);
+        assertTrue(text.contains("mali belge yerine geçmez"), text);
+        // Mutfak sefi kasa fisine erisemez
+        mvc.perform(get("/api/print/checks/" + checkId + "/preview").header("Authorization", auth("chef")))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
     @DisplayName("Yazici: kasiyer adisyon dokumu basar; yazici tanimini yalnizca yetkili roller yapar")
     void printing() throws Exception {
         MvcResult pr = mvc.perform(post("/api/print/printers").header("Authorization", auth("manager"))

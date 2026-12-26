@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react'
 import { Modal, Field, Button, Notice } from '../../components/ui'
 import { EXPENSE_SUBTYPES, EXPENSE_PAYMENT, todayIso, money, toNumber } from '../../utils/format'
 import { useCreateExpense, useUpdateExpense } from '../../hooks/useExpenseQuery'
+import { isBlank, isPositive, missingLabels, missingText } from '../../utils/validation'
 
 const EMPTY = {
   title: '', subType: 'ELECTRICITY', category: 'VARIABLE', amount: '', vatRate: 20,
@@ -43,8 +44,17 @@ export default function ExpenseFormModal({ open, onClose, expense }) {
   const vat = toNumber(form.vatRate)
   const vatAmount = vat > 0 ? Math.round((amount * vat / (100 + vat)) * 100) / 100 : 0
 
+  const missing = missingLabels([
+    ['Açıklama (en az 3 karakter)', form.title.trim().length >= 3],
+    ['Tutar', isPositive(form.amount)],
+    ['Belge tarihi', !isBlank(form.expenseDate)],
+    ['Karşı taraf', !isBlank(form.counterparty)],
+    ...(!isEdit && form.paymentStatus === 'PARTIAL' ? [['Ödenen tutar', isPositive(form.paidAmount)]] : []),
+  ])
+
   const submit = (e) => {
     e.preventDefault()
+    if (missing.length) return
     const payload = {
       title: form.title.trim(), category: form.category, subType: form.subType,
       amount, vatRate: vat, expenseDate: form.expenseDate, dueDate: form.dueDate || form.expenseDate,
@@ -70,7 +80,7 @@ export default function ExpenseFormModal({ open, onClose, expense }) {
       footer={(
         <>
           <Button variant="secondary" onClick={onClose}>Vazgeç</Button>
-          <Button type="submit" form="expense-form" loading={busy}>{isEdit ? 'Kaydet' : 'Kaydet ve Onaya Sun'}</Button>
+          <Button type="submit" form="expense-form" loading={busy} disabled={missing.length > 0}>{isEdit ? 'Kaydet' : 'Kaydet ve Onaya Sun'}</Button>
         </>
       )}
     >
@@ -116,8 +126,8 @@ export default function ExpenseFormModal({ open, onClose, expense }) {
           <Field label="Fatura / fiş / dekont no" hint="Belgesiz kayıt Mali Müşavir tarafından deftere işlenemez">
             <input className="gs-input" value={form.invoiceNumber} onChange={(e) => set('invoiceNumber', e.target.value)} maxLength={60} />
           </Field>
-          <Field label="Karşı taraf (tedarikçi / kurum)">
-            <input className="gs-input" value={form.counterparty} onChange={(e) => set('counterparty', e.target.value)} maxLength={150} />
+          <Field label="Karşı taraf (tedarikçi / kurum)" required hint="Kime ödendi: tedarikçi, kurum, mülk sahibi veya personel">
+            <input className="gs-input" value={form.counterparty} onChange={(e) => set('counterparty', e.target.value)} maxLength={150} required />
           </Field>
         </div>
         <Field label="Not">
@@ -147,6 +157,7 @@ export default function ExpenseFormModal({ open, onClose, expense }) {
             )}
           </div>
         )}
+        {missing.length > 0 && (form.title || form.amount || form.counterparty) && <Notice tone="warning">{missingText(missing)}</Notice>}
       </form>
     </Modal>
   )

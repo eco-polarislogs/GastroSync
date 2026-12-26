@@ -39,7 +39,9 @@ public class UserCreateRequest {
              message = "Geçerli roller: ADMIN, MANAGER, CHEF, WAREHOUSE, ACCOUNTANT, FINANCIAL_ADVISOR, CASHIER")
     private String role;
 
+    @NotBlank(message = "E-posta zorunludur")
     @Email(message = "Geçerli bir e-posta adresi giriniz")
+    @Size(max = 120, message = "E-posta en fazla 120 karakter olabilir")
     private String email;
 
     /** true ise kullanici ilk giriste kendi sifresini belirlemek zorundadir (varsayilan: hayir) */

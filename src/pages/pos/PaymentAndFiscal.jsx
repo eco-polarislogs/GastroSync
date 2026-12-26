@@ -3,10 +3,11 @@ import { FiPrinter, FiFileText, FiDownload, FiRotateCcw, FiTrash2, FiEdit3, FiPl
 import { Card, Button, Modal, Field, Notice, Badge, DataTable, EmptyState, Loading } from '../../components/ui'
 import { money, formatDateTime, SALES_PAYMENT, toNumber, todayIso } from '../../utils/format'
 import {
-  useAddPayment, useVoidPayment, usePrintCheck, usePrinters, usePrintJobs, useSavePrinter, useDeletePrinter, useTestPrinter,
+  useAddPayment, useVoidPayment, usePrinters, usePrintJobs, useSavePrinter, useDeletePrinter, useTestPrinter,
   useRetryPrint, useFiscalStatus, useCheckFiscal, useFiscalSummary, useIssueEArsiv, useRecordOkc, useCancelFiscal,
 } from '../../hooks/usePosQuery'
 import { fiscalApi } from '../../api'
+import ReceiptPreviewModal from '../../components/ReceiptPreview'
 
 const METHOD_LABEL = { ...SALES_PAYMENT, MIXED: 'Karışık (parçalı)' }
 const round2 = (n) => Math.round(n * 100) / 100
@@ -215,7 +216,7 @@ export function FiscalActions({ checkId }) {
   const docs = useCheckFiscal(checkId)
   const earsivM = useIssueEArsiv()
   const okcM = useRecordOkc()
-  const printM = usePrintCheck()
+  const [showReceipt, setShowReceipt] = useState(false)
   const [tab, setTab] = useState('okc')
   const [okc, setOkc] = useState({ receiptNo: '', zNo: '' })
   const [buyer, setBuyer] = useState({ buyerName: '', buyerTaxId: '', buyerTaxOffice: '', buyerEmail: '' })
@@ -250,8 +251,9 @@ export function FiscalActions({ checkId }) {
       <div className="gs-actions" style={{ justifyContent: 'flex-start', flexWrap: 'wrap', marginBottom: 8 }}>
         <Button size="sm" variant={tab === 'okc' ? 'primary' : 'secondary'} onClick={() => setTab('okc')}>ÖKC fiş no</Button>
         {!hasEarsiv && <Button size="sm" variant={tab === 'earsiv' ? 'primary' : 'secondary'} onClick={() => setTab('earsiv')}><FiFileText /> e-Arşiv fatura</Button>}
-        <Button size="sm" variant="ghost" loading={printM.isPending} onClick={() => printM.mutate({ checkId, type: 'RECEIPT' })}><FiPrinter /> Bilgi fişi yazdır</Button>
+        <Button size="sm" variant="ghost" onClick={() => setShowReceipt(true)}><FiPrinter /> Fişi görüntüle / yazdır</Button>
       </div>
+      {showReceipt && <ReceiptPreviewModal checkId={checkId} type="RECEIPT" onClose={() => setShowReceipt(false)} />}
       {tab === 'okc' && (
         <div className="gs-form-row">
           <Field label="ÖKC fiş no" required><input className="gs-input" maxLength={20} value={okc.receiptNo} onChange={(e) => setOkc({ ...okc, receiptNo: e.target.value })} /></Field>

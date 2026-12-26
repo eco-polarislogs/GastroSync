@@ -1,0 +1,22 @@
+{
+"Bilgi fişi": ["Information slip", "Infobeleg", "إيصال معلومات"],
+"Adisyon dökümü": ["Bill summary", "Rechnungsübersicht", "كشف الحساب"],
+"Adisyon Dökümü": ["Bill Summary", "Rechnungsübersicht", "كشف الحساب"],
+"Courier": ["Courier", "Courier", "Courier"],
+"Yazıcıya": ["To printer", "An Drucker", "إلى الطابعة"],
+"Fiş görseli": ["Receipt preview", "Belegvorschau", "معاينة الإيصال"],
+"Resim (PNG)": ["Image (PNG)", "Bild (PNG)", "صورة (PNG)"],
+"Yazdır / PDF": ["Print / PDF", "Drucken / PDF", "طباعة / PDF"],
+"🖨 Yazdır / PDF": ["🖨 Print / PDF", "🖨 Drucken / PDF", "🖨 طباعة / PDF"],
+"Fiş alınamadı": ["Could not load receipt", "Beleg konnte nicht geladen werden", "تعذّر تحميل الإيصال"],
+"Yazıcıya gönder": ["Send to printer", "An Drucker senden", "إرسال إلى الطابعة"],
+"Fiş hazırlanıyor…": ["Preparing receipt…", "Beleg wird erstellt…", "جارٍ تجهيز الإيصال…"],
+"🧾 Adisyon dökümü": ["🧾 Bill summary", "🧾 Rechnungsübersicht", "🧾 كشف الحساب"],
+"🧾 Fişi görüntüle": ["🧾 View receipt", "🧾 Beleg anzeigen", "🧾 عرض الإيصال"],
+"Fişi görüntüle / yazdır": ["View / print receipt", "Beleg anzeigen / drucken", "عرض / طباعة الإيصال"],
+"✓ Fiş yazıcıya gönderildi": ["✓ Receipt sent to printer", "✓ Beleg an Drucker gesendet", "✓ أُرسل الإيصال إلى الطابعة"],
+"⚠️ Yazdırma açılamadı: {0}": ["⚠️ Could not open printing: {0}", "⚠️ Drucken konnte nicht geöffnet werden: {0}", "⚠️ تعذّر فتح الطباعة: {0}"],
+"Açılır pencere engellendi; tarayıcıda bu siteye izin verin.": ["Pop-up blocked; allow this site in your browser.", "Pop-up blockiert; erlauben Sie diese Seite im Browser.", "تم حظر النافذة المنبثقة؛ اسمح لهذا الموقع في المتصفح."],
+"Fiş yazıcısı tanımlı değil. \"Yazdır / PDF\" ile PDF olarak kaydedip paylaşabilir veya telefonun bağlı olduğu yazıcıdan basabilirsiniz.": ["No receipt printer set up. Use \"Print / PDF\" to save and share a PDF, or print on a printer connected to the phone.", "Kein Belegdrucker eingerichtet. Mit \"Drucken / PDF\" als PDF speichern und teilen oder auf einem mit dem Telefon verbundenen Drucker drucken.", "لا توجد طابعة إيصالات. استخدم \"طباعة / PDF\" لحفظ ملف PDF ومشاركته أو للطباعة على طابعة متصلة بالهاتف."],
+"Fiş yazıcısı tanımlı değil. Fişi normal yazıcıdan basabilir, PDF olarak kaydedebilir veya resim olarak indirip müşteriye gönderebilirsiniz.": ["No receipt printer set up. You can print on a regular printer, save as PDF, or download an image to send to the customer.", "Kein Belegdrucker eingerichtet. Drucken Sie auf einem normalen Drucker, speichern Sie als PDF oder laden Sie ein Bild für den Gast herunter.", "لا توجد طابعة إيصالات. يمكنك الطباعة على طابعة عادية أو الحفظ كملف PDF أو تنزيل صورة لإرسالها إلى العميل."]
+}

@@ -1,0 +1,21 @@
+{
+"7 gün": ["7 days", "7 Tage", "7 أيام"],
+"30 gün": ["30 days", "30 Tage", "30 يومًا"],
+"● Şu an": ["● Right now", "● Jetzt", "● الآن"],
+"Açık {0}": ["Open {0}", "Offen {0}", "مفتوح {0}"],
+"önceki gün": ["previous day", "Vortag", "اليوم السابق"],
+"adet · kâr": ["pcs · profit", "Stk. · Gewinn", "قطعة · ربح"],
+"— değişmedi": ["— unchanged", "— unverändert", "— دون تغيير"],
+"— önceki yok": ["— no previous", "— kein Vorwert", "— لا سابق"],
+"📄 PDF rapor": ["📄 PDF report", "📄 PDF-Bericht", "📄 تقرير PDF"],
+") performansı": [") performance", ") Leistung", ") الأداء"],
+"Karşılaştırma:": ["Compared with:", "Vergleich:", "المقارنة:"],
+"adisyon · ort.": ["checks · avg.", "Rechnungen · Ø", "فواتير · متوسط"],
+"Pano yüklenemedi": ["Dashboard could not be loaded", "Dashboard konnte nicht geladen werden", "تعذّر تحميل لوحة المعلومات"],
+"· güncelleniyor…": ["· updating…", "· wird aktualisiert…", "· جارٍ التحديث…"],
+"Pano hazırlanıyor…": ["Preparing dashboard…", "Dashboard wird erstellt…", "جارٍ تجهيز لوحة المعلومات…"],
+"Bu dönemde veri yok": ["No data in this period", "Keine Daten in diesem Zeitraum", "لا بيانات في هذه الفترة"],
+"Ort. masada kalış (dk)": ["Avg. time at table (min)", "Ø Zeit am Tisch (Min.)", "متوسط المدة على الطاولة (دقيقة)"],
+"⚠️ Rapor açılamadı: {0}": ["⚠️ Could not open report: {0}", "⚠️ Bericht konnte nicht geöffnet werden: {0}", "⚠️ تعذّر فتح التقرير: {0}"],
+"· her iptal, ikram ve indirim gerekçeli onaydan geçer.": ["· every void, comp and discount needs a justified approval.", "· jede Stornierung, jedes Freigetränk und jeder Rabatt braucht eine begründete Freigabe.", "· كل إلغاء وضيافة وخصم يتطلب موافقة مبررة."]
+}

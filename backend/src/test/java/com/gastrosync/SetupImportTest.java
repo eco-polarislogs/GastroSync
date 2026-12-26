@@ -131,12 +131,24 @@ class SetupImportTest {
     @DisplayName("Isletme bilgilerini yalnizca sahibi (Yonetici) girer; fis ve e-Arsiv bu bilgiyi kullanir")
     void businessProfileOwnedByAdmin() throws Exception {
         String body = "{\"restaurantName\":\"Kebapçı Hasan\",\"companyTitle\":\"Hasan Gıda Ltd. Şti.\",\"taxId\":\"98765 43210\","
-                + "\"taxOffice\":\"Kadıköy\",\"address\":\"Moda Cad. 5\",\"city\":\"İstanbul\",\"receiptFooter\":\"Yine bekleriz\"}";
+                + "\"taxOffice\":\"Kadıköy\",\"address\":\"Moda Cad. 5\",\"city\":\"İstanbul\",\"phone\":\"0216 555 12 34\","
+                + "\"receiptFooter\":\"Yine bekleriz\"}";
         mvc.perform(put("/api/setup/business-profile").header("Authorization", TestAuth.bearer(userRepository, jwt, "manager"))
                         .contentType(MediaType.APPLICATION_JSON).content(body))
                 .andExpect(status().isForbidden());
         mvc.perform(put("/api/setup/business-profile").header("Authorization", TestAuth.bearer(userRepository, jwt, "admin"))
                         .contentType(MediaType.APPLICATION_JSON).content(body.replace("98765 43210", "12345")))
+                .andExpect(status().isBadRequest());
+        // Zorunlu alanlar: fiste bulunmasi gereken unvan, vergi dairesi, adres, telefon bos birakilamaz
+        for (String missing : new String[]{"\"companyTitle\":\"Hasan Gıda Ltd. Şti.\"", "\"taxOffice\":\"Kadıköy\"",
+                "\"address\":\"Moda Cad. 5\"", "\"phone\":\"0216 555 12 34\""}) {
+            String key = missing.substring(0, missing.indexOf(':'));
+            mvc.perform(put("/api/setup/business-profile").header("Authorization", TestAuth.bearer(userRepository, jwt, "admin"))
+                            .contentType(MediaType.APPLICATION_JSON).content(body.replace(missing, key + ":\"  \"")))
+                    .andExpect(status().isBadRequest());
+        }
+        mvc.perform(put("/api/setup/business-profile").header("Authorization", TestAuth.bearer(userRepository, jwt, "admin"))
+                        .contentType(MediaType.APPLICATION_JSON).content(body.replace("0216 555 12 34", "12ab")))
                 .andExpect(status().isBadRequest());
         mvc.perform(put("/api/setup/business-profile").header("Authorization", TestAuth.bearer(userRepository, jwt, "admin"))
                         .contentType(MediaType.APPLICATION_JSON).content(body))

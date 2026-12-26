@@ -8,9 +8,10 @@ import {
 import { money, formatDateTime, todayIso, SALES_PAYMENT, toNumber } from '../utils/format'
 import {
   usePosLiveUpdates, usePosTables, usePosMenu, usePosCheck, usePosSummary, useClosedChecks, useOpenCheck, useAddItems,
-  useCancelItem, useTransferCheck, useCancelCheck, useItemStatus, useCreateTable, useUpdateTable, usePrintCheck,
+  useCancelItem, useTransferCheck, useCancelCheck, useItemStatus, useCreateTable, useUpdateTable,
 } from '../hooks/usePosQuery'
 import { PayModal, ReceiptModal, FiscalModal, FiscalSummaryPanel, PrintersPanel } from './pos/PaymentAndFiscal'
+import ReceiptPreviewModal from '../components/ReceiptPreview'
 import { ZReportPanel } from './accounting/ReportPanels'
 import ApprovalsPanel, { RejectModal } from '../components/ApprovalsPanel'
 import {
@@ -179,7 +180,7 @@ function CheckPanel({ checkId, tables, canOperate, canApproveCancel, onClosed, o
   const statusM = useItemStatus()
   const removeDiscountM = useRemoveDiscount()
   const decideM = useDecideApproval()
-  const printM = usePrintCheck()
+  const [billPreview, setBillPreview] = useState(false)
 
   if (isLoading) return <Card><Loading /></Card>
   if (error) return <Card><ErrorState message={error.message} onRetry={refetch} /></Card>
@@ -296,8 +297,9 @@ function CheckPanel({ checkId, tables, canOperate, canApproveCancel, onClosed, o
           </Button>
         )}
         {canOperate && items.length > 0 && (
-          <Button variant="ghost" loading={printM.isPending} onClick={() => printM.mutate({ checkId, type: 'BILL' })}><FiPrinter /> Adisyon Yazdır</Button>
+          <Button variant="ghost" onClick={() => setBillPreview(true)}><FiPrinter /> Adisyon Dökümü</Button>
         )}
+        {billPreview && <ReceiptPreviewModal checkId={checkId} type="BILL" onClose={() => setBillPreview(false)} />}
         {canOperate && <Button variant="ghost" onClick={() => setTransferOpen(true)}><FiRepeat /> Masa Taşı</Button>}
         {items.length > 0 && !hasDiscount && checkPending.every((p) => p.type !== 'DISCOUNT') && (canDiscount || canOperate) && (
           <Button variant="ghost" onClick={() => setDiscountOpen(true)}><FiPercent /> {canDiscount ? 'İndirim' : 'İndirim Talebi'}</Button>

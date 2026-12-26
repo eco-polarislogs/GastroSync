@@ -2,6 +2,7 @@ package com.gastrosync.controller;
 
 import com.gastrosync.dto.ApiResponse;
 import com.gastrosync.service.AnalyticsService;
+import com.gastrosync.service.DashboardService;
 import com.gastrosync.service.PricingService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -12,7 +13,10 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.time.LocalDate;
 import java.util.Map;
+
+import org.springframework.format.annotation.DateTimeFormat;
 
 @RestController
 @RequestMapping("/api/analytics")
@@ -21,10 +25,21 @@ public class AnalyticsController {
 
     private final AnalyticsService analyticsService;
     private final PricingService pricingService;
+    private final DashboardService dashboardService;
 
-    public AnalyticsController(AnalyticsService analyticsService, PricingService pricingService) {
+    public AnalyticsController(AnalyticsService analyticsService, PricingService pricingService, DashboardService dashboardService) {
         this.analyticsService = analyticsService;
         this.pricingService = pricingService;
+        this.dashboardService = dashboardService;
+    }
+
+    @GetMapping("/dashboard")
+    @PreAuthorize("@perm.can('DASHBOARD_VIEW')")
+    @Operation(summary = "Yonetim panosu: donem performansi + onceki donem karsilastirmasi, trend, kirilimlar, kayip onleme, canli operasyon")
+    public ResponseEntity<ApiResponse<Map<String, Object>>> dashboard(
+            @RequestParam(name = "from", required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
+            @RequestParam(name = "to", required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to) {
+        return ResponseEntity.ok(ApiResponse.ok("Yonetim panosu hazirlandi", dashboardService.dashboard(from, to)));
     }
 
     @GetMapping("/menu-pricing")

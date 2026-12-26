@@ -31,6 +31,8 @@ public interface ApprovalRequestRepository extends JpaRepository<ApprovalRequest
 
     long countByStatusAndRequestedBy(String status, String requestedBy);
 
+    long countByStatus(String status);
+
     @Query("SELECT a FROM ApprovalRequest a WHERE a.approverPermission IN :perms AND (:status IS NULL OR a.status = :status) "
             + "ORDER BY CASE WHEN a.status = 'PENDING' THEN 0 ELSE 1 END, a.requestedAt DESC")
     Page<ApprovalRequest> inbox(@Param("perms") Collection<String> perms, @Param("status") String status, Pageable pageable);

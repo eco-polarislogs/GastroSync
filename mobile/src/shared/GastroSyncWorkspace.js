@@ -85,6 +85,7 @@ import {
 import mobileWebSocketService from '../services/websocketService';
 import PosScreen from '../screens/PosScreen';
 import KitchenScreen from '../screens/KitchenScreen';
+import CommandCenterScreen from '../screens/CommandCenterScreen';
 import CashControlPanel from '../screens/CashControlPanel';
 import { AuditScreen, PeriodPanel, VatSummary } from '../screens/RecordsScreens';
 import ApprovalsList from '../screens/ApprovalsScreen';
@@ -1094,13 +1095,20 @@ export default function GastroSyncWorkspace({ initialUser, onLogout }) {
 
   // Stok / Ürün Kaydet (Yeni Ekle veya Mevcut Düzenle - Web ile birebir)
   const handleSaveStockItem = async () => {
-    if (!newStockItem.name.trim()) {
-      showToast('Lütfen ürün adını girin');
+    // Zorunlu alanlar: ürün adı, birim, kritik stok, birim maliyet (reçete maliyeti buna dayanır)
+    const minStock = parseFloat(newStockItem.min);
+    const unitCost = parseFloat(newStockItem.price);
+    const missing = [
+      !newStockItem.name.trim() && 'ürün adı',
+      !(newStockItem.unit || '').trim() && 'birim',
+      !(Number.isFinite(minStock) && minStock >= 0) && 'kritik (min.) stok',
+      !(Number.isFinite(unitCost) && unitCost > 0) && 'birim maliyet',
+    ].filter(Boolean);
+    if (missing.length) {
+      showToast(`Zorunlu alan eksik: ${missing.join(', ')}`);
       return;
     }
     const currentStock = parseFloat(newStockItem.stock) || 0;
-    const minStock = parseFloat(newStockItem.min) || 5;
-    const unitCost = parseFloat(newStockItem.price) || 0;
     const barcode = newStockItem.barcode.trim() || `869${Date.now().toString().slice(-10)}`;
 
     if (editingStockItem) {
@@ -1229,8 +1237,14 @@ export default function GastroSyncWorkspace({ initialUser, onLogout }) {
   const handleSaveExpense = async () => {
     const isRent = newExpense.subType === 'RENT';
     const isOwned = isRent && Boolean(newExpense.isOwnedProperty);
-    if (!newExpense.title || (!isOwned && !newExpense.amount)) {
-      showToast('Lütfen gider başlığı ve tutarı giriniz');
+    const expMissing = [
+      (newExpense.title || '').trim().length < 3 && 'açıklama (en az 3 karakter)',
+      !isOwned && !(parseFloat(newExpense.amount) > 0) && 'tutar',
+      !newExpense.expenseDate && 'belge tarihi',
+      !(newExpense.counterparty || '').trim() && 'karşı taraf (tedarikçi / kurum)',
+    ].filter(Boolean);
+    if (expMissing.length) {
+      showToast(`Zorunlu alan eksik: ${expMissing.join(', ')}`);
       return;
     }
     const amountVal = isOwned ? 0 : (parseFloat(newExpense.amount) || 0);
@@ -1525,8 +1539,12 @@ export default function GastroSyncWorkspace({ initialUser, onLogout }) {
 
   // Yeni Personel Ekle
   const handleAddNewUser = async () => {
-    if (!newUser.name || !newUser.username) {
-      showToast('Lütfen isim ve kullanıcı adı girin');
+    if (!newUser.name.trim() || !newUser.username.trim() || !(newUser.email || '').trim()) {
+      showToast('Zorunlu alanlar: ad soyad, kullanıcı adı ve e-posta');
+      return;
+    }
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(newUser.email.trim())) {
+      showToast('Geçerli bir e-posta adresi girin (ör. ad@restoran.com)');
       return;
     }
     const pw = newUser.password || '';
@@ -1539,7 +1557,7 @@ export default function GastroSyncWorkspace({ initialUser, onLogout }) {
       id: Date.now(),
       name: newUser.name,
       username: newUser.username.trim().toLowerCase(),
-      email: newUser.email || undefined,
+      email: newUser.email.trim().toLowerCase(),
       role: newUser.role,
       avatar: initials,
       password: pw,
@@ -1937,6 +1955,11 @@ export default function GastroSyncWorkspace({ initialUser, onLogout }) {
             <Text style={styles.dashSub} numberOfLines={1}>
               {new Date().toLocaleDateString(({ tr: 'tr-TR', en: 'en-GB', de: 'de-DE', ar: 'ar' })[currentLang] || 'tr-TR', { day: 'numeric', month: 'long', weekday: 'long' })} · {ROLE_LABELS[currentRole]}
             </Text>
+
+            {/* Yönetim panosu (Yönetici / Müdür): web panosuyla aynı veri ve karşılaştırmalar */}
+            {can('DASHBOARD_VIEW') && (
+              <CommandCenterScreen onNavigate={navigateTo} allowedScreens={allowedScreens} showToast={notify} />
+            )}
 
             {/* Bekleyen işler: yalnızca bu rolün yapacağı işler, dokununca ilgili ekrana gider */}
             {dashboardTasks.length > 0 && (
@@ -3277,7 +3300,7 @@ export default function GastroSyncWorkspace({ initialUser, onLogout }) {
                   />
                 </View>
                 <View style={{ flex: 1 }}>
-                  <Text style={styles.webModalLabel}>{t.minStockCol || 'Kritik Min. Stok'}</Text>
+                  <Text style={styles.webModalLabel}>{t.minStockCol || 'Kritik Min. Stok'} *</Text>
                   <TextInput
                     style={styles.modalInput}
                     placeholder="5"
@@ -3292,7 +3315,7 @@ export default function GastroSyncWorkspace({ initialUser, onLogout }) {
               {/* Birim Maliyet ve Tedarikçi */}
               <View style={{ flexDirection: 'row', gap: 10 }}>
                 <View style={{ flex: 1 }}>
-                  <Text style={styles.webModalLabel}>{t.unitPriceCol || 'Birim Maliyet'} (₺)</Text>
+                  <Text style={styles.webModalLabel}>{t.unitPriceCol || 'Birim Maliyet'} (₺) *</Text>
                   <TextInput
                     style={styles.modalInput}
                     placeholder="0.00"
@@ -3594,7 +3617,7 @@ export default function GastroSyncWorkspace({ initialUser, onLogout }) {
               />
 
               {/* E-posta */}
-              <Text style={styles.webModalLabel}>{t.emailLabel || 'E-posta Adresi'}</Text>
+              <Text style={styles.webModalLabel}>{t.emailLabel || 'E-posta Adresi'} *</Text>
               <TextInput
                 style={styles.modalInput}
                 placeholder="ornek@gastrosync.com"
@@ -4314,7 +4337,7 @@ export default function GastroSyncWorkspace({ initialUser, onLogout }) {
               <View style={{ flexDirection: 'row', gap: 10, marginBottom: 12 }}>
                 <View style={{ flex: 1 }}>
                   <Text style={{ fontSize: 12.5, fontWeight: '700', color: '#334155', marginBottom: 5 }}>
-                    Kurum / Alacaklı / Tedarikçi
+                    Kurum / Alacaklı / Tedarikçi *
                   </Text>
                   <TextInput
                     style={[styles.modalInput, { backgroundColor: '#f8fafc', borderColor: '#cbd5e1' }]}
@@ -5289,7 +5312,7 @@ export default function GastroSyncWorkspace({ initialUser, onLogout }) {
                   <View>
                     <TextInput style={styles.modalInput} placeholder="Ad soyad" placeholderTextColor={THEME.colors.textLight}
                       value={userActionName} onChangeText={setUserActionName} maxLength={100} />
-                    <TextInput style={styles.modalInput} placeholder="E-posta (isteğe bağlı)" placeholderTextColor={THEME.colors.textLight}
+                    <TextInput style={styles.modalInput} placeholder="E-posta (zorunlu)" placeholderTextColor={THEME.colors.textLight}
                       value={userActionEmail} onChangeText={setUserActionEmail} keyboardType="email-address" autoCapitalize="none" />
                   </View>
                 ) : (
@@ -5306,8 +5329,18 @@ export default function GastroSyncWorkspace({ initialUser, onLogout }) {
                     style={styles.modalSubmitBtn}
                     onPress={async () => {
                       const { type, user: target } = userAction;
+                      if (type === 'profile') {
+                        if (userActionName.trim().length < 2 || !userActionEmail.trim()) {
+                          showToast('Zorunlu alanlar: ad soyad ve e-posta (e-posta silinemez)');
+                          return;
+                        }
+                        if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(userActionEmail.trim())) {
+                          showToast('Geçerli bir e-posta adresi girin');
+                          return;
+                        }
+                      }
                       const res = type === 'profile'
-                        ? await apiUpdateUserProfile(target.id, { name: userActionName.trim(), email: userActionEmail.trim() || null })
+                        ? await apiUpdateUserProfile(target.id, { name: userActionName.trim(), email: userActionEmail.trim().toLowerCase() })
                         : await apiResetUserPassword(target.id, userActionPassword);
                       if (res && res.success) {
                         showToast(type === 'profile' ? '✓ Personel bilgileri güncellendi' : `✓ ${target.name} için geçici şifre belirlendi`);

@@ -77,6 +77,15 @@ public class PrintController {
         return ResponseEntity.ok(ApiResponse.ok("Yazdirma isi olusturuldu", printService.printCheck(posService.checkDetail(id), t)));
     }
 
+    @GetMapping("/checks/{id}/preview")
+    @PreAuthorize("@perm.can('POS_VIEW', 'SALES_VIEW')")
+    @Operation(summary = "Fis gorseli: yazici olmadan adisyon dokumu / bilgi fisini ekranda gosterir (yazdir, PDF, resim)")
+    public ResponseEntity<ApiResponse<Map<String, Object>>> preview(@PathVariable("id") Long id,
+                                                                    @RequestParam(name = "type", defaultValue = "RECEIPT") String type) {
+        String t = "BILL".equalsIgnoreCase(type) ? "BILL" : "RECEIPT";
+        return ResponseEntity.ok(ApiResponse.ok("Fis gorseli", printService.receiptPreview(posService.checkDetail(id), t)));
+    }
+
     @GetMapping("/jobs")
     @PreAuthorize("@perm.can('POS_VIEW')")
     public ResponseEntity<ApiResponse<List<PrintJob>>> jobs() {

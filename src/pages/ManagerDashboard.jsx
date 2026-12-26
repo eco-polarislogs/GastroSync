@@ -2,13 +2,14 @@ import React, { useEffect, useMemo } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useNavigate } from 'react-router-dom'
 import { FiAlertTriangle, FiArrowRight } from 'react-icons/fi'
-import { useSalesStore, useInventoryStore, useRecipeStore, useAuthStore, hasPermission } from '../store'
+import { useInventoryStore, useRecipeStore, useAuthStore, hasPermission } from '../store'
 import { useReportSummary } from '../hooks/useExpenseQuery'
 import { useMenuPricing } from '../hooks/usePricingQuery'
 import { TRANSLATIONS } from '../utils/translations'
 import { Card, Stat, StatGrid, DataTable, Badge, Button, ErrorState, EmptyState, Notice } from '../components/ui'
 import { setupApi } from '../api'
 import { money, pct, num, toNumber, SALES_PAYMENT } from '../utils/format'
+import CommandCenter from './dashboard/CommandCenter'
 
 const foodCostTone = (p) => (p >= 35 ? 'danger' : p >= 28 ? 'warning' : 'success')
 
@@ -17,7 +18,6 @@ export default function ManagerDashboard() {
   const navigate = useNavigate()
   const currentLanguage = useAuthStore((s) => s.currentLanguage) || 'tr'
   const t = TRANSLATIONS[currentLanguage] || TRANSLATIONS.tr
-  const { summary: today, fetchSales, error: salesError } = useSalesStore()
   const { items, fetchItems } = useInventoryStore()
   const { recipes, fetchRecipes } = useRecipeStore()
   const month = useReportSummary(null)
@@ -28,9 +28,8 @@ export default function ManagerDashboard() {
   const setup = useQuery({ queryKey: ['setup-status'], queryFn: setupApi.status, enabled: canSetup, staleTime: 60000 })
 
   useEffect(() => {
-    fetchSales()
     fetchItems().then(fetchRecipes)
-  }, [fetchSales, fetchItems, fetchRecipes])
+  }, [fetchItems, fetchRecipes])
 
   const critical = items.filter((i) => i.stock <= i.minStock).sort((a, b) => a.stock / (a.minStock || 1) - b.stock / (b.minStock || 1))
   const costlyRecipes = [...recipes].sort((a, b) => b.foodCostPercent - a.foodCostPercent).slice(0, 8)
@@ -61,6 +60,12 @@ export default function ManagerDashboard() {
           </div>
         </Notice>
       )}
+      <CommandCenter />
+
+      <div className="gs-cc-period gs-cc-section">
+        <h3>Maliyet, menü ve finans</h3>
+        <span className="gs-muted">Reçete maliyeti, fiyat aksiyonları ve bu ayın muhasebe özeti</span>
+      </div>
       <section className="gs-hero" aria-label="Genel bakış">
         <div className="gs-hero-left">
           <span className="gs-hero-pill"><span className="gs-hero-dot" />{t.heroBadge || 'Restoran işletim & maliyet zekâsı'}</span>
@@ -98,13 +103,6 @@ export default function ManagerDashboard() {
         </div>
       </section>
 
-      {salesError && <ErrorState message={salesError} onRetry={fetchSales} />}
-      <StatGrid>
-        <Stat label="Bugünkü ciro (KDV dahil)" value={money(today.totalRevenue)} hint={`${today.orderCount || 0} adisyon · ${today.totalSalesCount || 0} satır`} tone="success" />
-        <Stat label="Bugünkü food cost" value={pct(today.foodCostPercent)} hint={`SMM ${money(today.totalCost)}`} tone={foodCostTone(toNumber(today.foodCostPercent))} />
-        <Stat label="Bugünkü brüt kâr" value={money(today.netProfit)} hint="Net satış − SMM" />
-        <Stat label="Kritik stok" value={critical.length} hint="Minimum seviyede veya altında" tone={critical.length ? 'danger' : 'success'} />
-      </StatGrid>
 
       {month.error ? <ErrorState message={month.error.message} onRetry={month.refetch} /> : (
         <Card title={`Bu Ay (${m?.period || '…'})`} extra={<Button size="sm" variant="ghost" onClick={() => navigate(hasPermission(useAuthStore.getState().user, 'EXPENSE_APPROVE') ? '/approvals' : '/accounting')}>Muhasebe <FiArrowRight /></Button>}>

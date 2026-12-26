@@ -363,7 +363,10 @@ public class UserService {
         }
         String cleanEmail = request.getEmail() != null && !request.getEmail().isBlank()
                 ? request.getEmail().trim().toLowerCase(java.util.Locale.ROOT) : null;
-        if (cleanEmail != null && !userRepository.findByEmailIgnoreCase(cleanEmail).isEmpty()) {
+        if (cleanEmail == null) {
+            throw new IllegalArgumentException("E-posta zorunludur");
+        }
+        if (!userRepository.findByEmailIgnoreCase(cleanEmail).isEmpty()) {
             throw new BusinessRuleException("Bu e-posta adresi baska bir personele ait: " + cleanEmail);
         }
         String role = AppRoles.normalize(request.getRole());
@@ -477,11 +480,15 @@ public class UserService {
         if (cleanName.length() < 2 || cleanName.length() > 100) {
             throw new IllegalArgumentException("Ad soyad 2-100 karakter arasinda olmalidir");
         }
-        String cleanEmail = email == null || email.isBlank() ? null : email.trim();
-        if (cleanEmail != null && !cleanEmail.matches("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$")) {
+        // Zorunlu alan: personel e-postasi bos birakilamaz, duzenlemede de silinemez
+        String cleanEmail = email == null ? "" : email.trim().toLowerCase(java.util.Locale.ROOT);
+        if (cleanEmail.isEmpty()) {
+            throw new IllegalArgumentException("E-posta zorunludur");
+        }
+        if (cleanEmail.length() > 120 || !cleanEmail.matches("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$")) {
             throw new IllegalArgumentException("Gecerli bir e-posta adresi giriniz");
         }
-        if (cleanEmail != null) {
+        {
             userRepository.findByEmailIgnoreCase(cleanEmail).stream()
                     .filter(other -> !other.getId().equals(id))
                     .findFirst()

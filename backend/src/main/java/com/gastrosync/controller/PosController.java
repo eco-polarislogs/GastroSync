@@ -110,6 +110,19 @@ public class PosController {
         return ResponseEntity.ok(ApiResponse.ok("Kalem durumu guncellendi", posService.updateItemStatus(id, str(body.get("status")))));
     }
 
+    @PutMapping("/checks/{id}/kitchen-status")
+    @PreAuthorize("@perm.can('KITCHEN_OPERATE', 'POS_OPERATE')")
+    @Operation(summary = "Masa bazli toplu mutfak durumu: masanin siparisi birlikte hazirlanir / servis edilir (itemIds opsiyonel)")
+    public ResponseEntity<ApiResponse<Map<String, Object>>> checkKitchenStatus(@PathVariable("id") Long id, @RequestBody Map<String, Object> body) {
+        java.util.List<Long> itemIds = null;
+        if (body.get("itemIds") instanceof java.util.List<?> raw) {
+            itemIds = new java.util.ArrayList<>();
+            for (Object o : raw) itemIds.add(longValue(o));
+        }
+        return ResponseEntity.ok(ApiResponse.ok("Masa siparisi guncellendi",
+                posService.updateCheckItemsStatus(id, itemIds, str(body.get("status")))));
+    }
+
     @PutMapping("/items/{id}/cancel")
     @PreAuthorize("@perm.can('POS_OPERATE', 'POS_CANCEL_APPROVE')")
     @Operation(summary = "Kalemi gerekceli iptal et")

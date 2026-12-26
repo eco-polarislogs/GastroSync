@@ -6,6 +6,7 @@ import { Card, Stat, StatGrid, Tabs, DataTable, Badge, Button, Field, Notice, Lo
 import { setupApi } from '../api'
 import { downloadTemplate, parseWorkbook } from '../utils/setupExcel'
 import { notifySuccess, notifyError } from '../utils/notify'
+import { isBlank, isPhone, isTaxId, missingText } from '../utils/validation'
 
 const STEP_LINKS = { profile: '#profile',  tables: '/pos', inventory: '/inventory', recipes: '/recipes', prices: '/pricing', users: '/users' }
 const SHEET_TABS = [
@@ -21,12 +22,12 @@ const STATUS = {
 
 const PROFILE_FIELDS = [
   { key: 'restaurantName', label: 'Restoran adı', required: true, max: 80, hint: 'Ekranlarda ve fiş başlığında görünür' },
-  { key: 'companyTitle', label: 'Ticari ünvan', max: 200, hint: 'Vergi levhasındaki tam ünvan (e-Arşiv için gerekli)' },
-  { key: 'taxId', label: 'VKN / TCKN', max: 14, hint: 'Şirket: 10 haneli VKN · şahıs işletmesi: 11 haneli TCKN' },
-  { key: 'taxOffice', label: 'Vergi dairesi', max: 80 },
-  { key: 'address', label: 'Adres', max: 250 },
-  { key: 'city', label: 'Şehir', max: 60 },
-  { key: 'phone', label: 'Telefon', max: 30 },
+  { key: 'companyTitle', label: 'Ticari ünvan', required: true, max: 200, hint: 'Vergi levhasındaki tam ünvan (fiş ve e-Arşiv için zorunlu)' },
+  { key: 'taxId', label: 'VKN / TCKN', required: true, max: 14, hint: 'Şirket: 10 haneli VKN · şahıs işletmesi: 11 haneli TCKN', valid: isTaxId, invalid: 'VKN 10, TCKN 11 haneli olmalı' },
+  { key: 'taxOffice', label: 'Vergi dairesi', required: true, max: 80 },
+  { key: 'address', label: 'Adres', required: true, max: 250 },
+  { key: 'city', label: 'Şehir', required: true, max: 60 },
+  { key: 'phone', label: 'Telefon', required: true, max: 30, hint: 'Ör. 0212 555 12 34', valid: isPhone, invalid: 'Geçerli bir telefon numarası girin (10-13 hane)' },
   { key: 'receiptFooter', label: 'Fiş alt notu', max: 120, hint: 'Ör. "Afiyet olsun!"' },
 ]
 
@@ -44,6 +45,13 @@ function BusinessProfileCard({ onSaved }) {
   if (profile.isLoading || !form) return <Card title="İşletme bilgileri"><Loading /></Card>
   if (profile.isError) return <Card title="İşletme bilgileri"><ErrorState message={profile.error?.message} onRetry={profile.refetch} /></Card>
   const p = profile.data
+  const fieldError = (f) => {
+    if (!f.required && isBlank(form[f.key])) return null
+    if (f.required && isBlank(form[f.key])) return `${f.label} zorunludur`
+    if (f.valid && !f.valid(form[f.key])) return f.invalid
+    return null
+  }
+  const missing = PROFILE_FIELDS.filter((f) => fieldError(f)).map((f) => f.label)
   const save = async () => {
     setSaving(true)
     try {
@@ -66,10 +74,12 @@ function BusinessProfileCard({ onSaved }) {
         {!p.canEdit && <Notice tone="info">Bu bilgileri yalnızca işletme sahibi (Yönetici hesabı) değiştirebilir.</Notice>}
         <div className="gs-setup-profile">
           {PROFILE_FIELDS.map((f) => (
-            <Field key={f.key} label={f.label} required={f.required} hint={f.hint}>
+            <Field key={f.key} label={f.label} required={f.required} hint={(!isBlank(form[f.key]) && fieldError(f)) || f.hint}>
               <input
                 className="gs-input"
                 value={form[f.key]}
+                required={f.required}
+                aria-invalid={!isBlank(form[f.key]) && !!fieldError(f)}
                 maxLength={f.max}
                 disabled={!p.canEdit}
                 inputMode={f.key === 'taxId' ? 'numeric' : undefined}
@@ -78,10 +88,11 @@ function BusinessProfileCard({ onSaved }) {
             </Field>
           ))}
         </div>
+        {p.canEdit && missing.length > 0 && <Notice tone="warning">{missingText(missing)}</Notice>}
         {p.canEdit && (
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, marginTop: 12, flexWrap: 'wrap' }}>
             <span className="gs-muted">{p.updatedAt ? `Son değişiklik: ${p.updatedBy || ''} · ${new Date(p.updatedAt).toLocaleString('tr-TR')}` : 'Henüz kaydedilmedi'}</span>
-            <Button loading={saving} disabled={!form.restaurantName.trim()} onClick={save}><FiCheckCircle /> Kaydet</Button>
+            <Button loading={saving} disabled={missing.length > 0} onClick={save}><FiCheckCircle /> Kaydet</Button>
           </div>
         )}
       </Card>

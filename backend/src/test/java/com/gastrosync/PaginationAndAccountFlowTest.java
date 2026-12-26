@@ -120,6 +120,32 @@ class PaginationAndAccountFlowTest {
                         .content("{\"name\":\"Yeni Musavir\",\"email\":\"musavir." + username + "@restoran.test\"}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.name").value("Yeni Musavir"));
+
+        // Zorunlu alan: duzenlemede e-posta silinemez / bos birakilamaz
+        mvc.perform(put("/api/users/" + id).header("Authorization", admin).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"name\":\"Yeni Musavir\",\"email\":\"  \"}"))
+                .andExpect(status().isBadRequest());
+        mvc.perform(put("/api/users/" + id).header("Authorization", admin).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"name\":\"Yeni Musavir\"}"))
+                .andExpect(status().isBadRequest());
+        org.junit.jupiter.api.Assertions.assertEquals("musavir." + username + "@restoran.test",
+                userRepository.findById(id).orElseThrow().getEmail());
+    }
+
+    @Test
+    @DisplayName("Zorunlu alan: e-postasi girilmeyen personel kaydedilmez")
+    void userEmailIsRequired() throws Exception {
+        String admin = TestAuth.bearer(userRepository, jwt, "admin");
+        String username = "eposta" + (System.nanoTime() % 100000);
+        mvc.perform(post("/api/users").header("Authorization", admin).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"name\":\"E-postasiz\",\"username\":\"" + username
+                                + "\",\"role\":\"CHEF\",\"password\":\"Gecici2026\"}"))
+                .andExpect(status().isBadRequest());
+        mvc.perform(post("/api/users").header("Authorization", admin).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"name\":\"E-postasiz\",\"username\":\"" + username
+                                + "\",\"email\":\"\",\"role\":\"CHEF\",\"password\":\"Gecici2026\"}"))
+                .andExpect(status().isBadRequest());
+        org.junit.jupiter.api.Assertions.assertTrue(userRepository.findByUsernameIgnoreCase(username).isEmpty());
     }
 
     @Test
@@ -129,7 +155,7 @@ class PaginationAndAccountFlowTest {
         String username = "sef" + (System.nanoTime() % 100000);
         mvc.perform(post("/api/users").header("Authorization", admin).contentType(MediaType.APPLICATION_JSON)
                         .content("{\"name\":\"Yeni Sef\",\"username\":\"" + username
-                                + "\",\"role\":\"CHEF\",\"password\":\"Gecici2026\",\"requirePasswordChange\":true}"))
+                                + "\",\"email\":\"" + username + "@restoran.test\",\"role\":\"CHEF\",\"password\":\"Gecici2026\",\"requirePasswordChange\":true}"))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.data.mustChangePassword").value(true));
     }

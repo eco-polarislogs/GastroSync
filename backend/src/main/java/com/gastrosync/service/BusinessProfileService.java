@@ -121,23 +121,29 @@ public class BusinessProfileService {
             throw new AccessDeniedException("Isletme bilgilerini yalnizca isletme sahibi (Yonetici) degistirebilir");
         }
         BusinessProfile p = repository.findById(BusinessProfile.SINGLETON_ID).orElseGet(BusinessProfile::new);
+        // Zorunlu alanlar: VUK 230 / e-Arsiv geregi fiste bulunmasi gereken kimlik bilgileri
         String name = required(body, "restaurantName", "Restoran adı", 80);
-        String title = optional(body, "companyTitle", "Ticari ünvan", 200);
-        String taxId = optional(body, "taxId", "VKN / TCKN", 14);
-        if (taxId != null) {
-            taxId = taxId.replaceAll("\\s", "");
-            if (!taxId.matches("^[0-9]{10}$") && !taxId.matches("^[0-9]{11}$")) {
-                throw new IllegalArgumentException("VKN 10 haneli, şahıs işletmesinde TCKN 11 haneli olmalıdır");
-            }
+        String title = required(body, "companyTitle", "Ticari ünvan", 200);
+        String taxId = required(body, "taxId", "VKN / TCKN", 14).replaceAll("\\s", "");
+        if (!taxId.matches("^[0-9]{10}$") && !taxId.matches("^[0-9]{11}$")) {
+            throw new IllegalArgumentException("VKN 10 haneli, şahıs işletmesinde TCKN 11 haneli olmalıdır");
+        }
+        String taxOffice = required(body, "taxOffice", "Vergi dairesi", 80);
+        String address = required(body, "address", "Adres", 250);
+        String city = required(body, "city", "Şehir", 60);
+        String phone = required(body, "phone", "Telefon", 30);
+        String phoneDigits = phone.replaceAll("[^0-9]", "");
+        if (!phone.matches("^[0-9+()\\s-]+$") || phoneDigits.length() < 10 || phoneDigits.length() > 13) {
+            throw new IllegalArgumentException("Geçerli bir telefon numarası giriniz (ör. 0212 555 12 34)");
         }
         String before = summary(p);
         p.setRestaurantName(name);
         p.setCompanyTitle(title);
         p.setTaxId(taxId);
-        p.setTaxOffice(optional(body, "taxOffice", "Vergi dairesi", 80));
-        p.setAddress(optional(body, "address", "Adres", 250));
-        p.setCity(optional(body, "city", "Şehir", 60));
-        p.setPhone(optional(body, "phone", "Telefon", 30));
+        p.setTaxOffice(taxOffice);
+        p.setAddress(address);
+        p.setCity(city);
+        p.setPhone(phone);
         p.setReceiptFooter(optional(body, "receiptFooter", "Fiş alt notu", 120));
         p.setUpdatedAt(LocalDateTime.now());
         p.setUpdatedBy(currentUserService.displayName());

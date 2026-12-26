@@ -11,6 +11,7 @@ import {
 } from '../components/ui'
 import { SCREENS } from '../utils/routes'
 import { formatDateTime } from '../utils/format'
+import { isEmail, missingLabels, missingText } from '../utils/validation'
 
 const passwordProblems = (p) => {
   const e = []
@@ -93,7 +94,18 @@ export default function UsersPage() {
 
   const pwErrors = passwordProblems(form.password)
   const usernameOk = /^[a-zA-Z0-9._-]{3,50}$/.test(form.username)
-  const canSubmit = form.name.trim().length >= 2 && usernameOk && !pwErrors.length
+  const emailOk = isEmail(form.email)
+  const createMissing = missingLabels([
+    ['Ad soyad', form.name.trim().length >= 2],
+    ['Kullanıcı adı', usernameOk],
+    ['E-posta', emailOk],
+    ['Şifre', !pwErrors.length],
+  ])
+  const canSubmit = createMissing.length === 0
+  const editMissing = editTarget ? missingLabels([
+    ['Ad soyad', (editTarget.name || '').trim().length >= 2],
+    ['E-posta', isEmail(editTarget.email)],
+  ]) : []
 
   const submitCreate = (e) => {
     e?.preventDefault()
@@ -101,7 +113,7 @@ export default function UsersPage() {
     createM.mutate({
       name: form.name.trim(),
       username: form.username.trim().toLowerCase(),
-      email: form.email.trim() || undefined,
+      email: form.email.trim().toLowerCase(),
       role: form.role.toUpperCase(),
       password: form.password,
       requirePasswordChange: !!form.requirePasswordChange,
@@ -136,7 +148,7 @@ export default function UsersPage() {
       key: 'actions', title: '', align: 'right',
       render: (u) => (
         <div className="gs-actions">
-          <Button size="sm" variant="ghost" title="Bilgileri düzenle" onClick={() => setEditTarget({ id: u.id, name: u.name, email: u.email })}><FiEdit2 /></Button>
+          <Button size="sm" variant="ghost" title="Bilgileri düzenle" onClick={() => setEditTarget({ id: u.id, name: u.name, email: u.email || '' })}><FiEdit2 /></Button>
           <Button size="sm" variant="ghost" title="Rol değiştir" onClick={() => setRoleTarget({ id: u.id, name: u.name, role: u.role })}><FiShield /></Button>
           <Button size="sm" variant="ghost" title="Geçici şifre belirle" onClick={() => setResetTarget({ id: u.id, name: u.name, password: '' })}><FiKey /></Button>
           {u.id !== me?.id && (
@@ -225,8 +237,9 @@ export default function UsersPage() {
               <input className="gs-input" value={form.username} maxLength={50} autoComplete="off"
                 onChange={(e) => setForm({ ...form, username: e.target.value.replace(/\s/g, '') })} />
             </Field>
-            <Field label="E-posta" hint="İsteğe bağlı; girişte kullanıcı adı yerine kullanılabilir">
-              <input className="gs-input" type="email" value={form.email} maxLength={120} onChange={(e) => setForm({ ...form, email: e.target.value })} />
+            <Field label="E-posta" required hint={form.email && !emailOk ? 'Geçerli bir e-posta girin (ör. ad@restoran.com)' : 'Girişte kullanıcı adı yerine de kullanılabilir'}>
+              <input className="gs-input" type="email" required value={form.email} maxLength={120} autoComplete="off"
+                aria-invalid={!!form.email && !emailOk} onChange={(e) => setForm({ ...form, email: e.target.value.replace(/\s/g, '') })} />
             </Field>
           </div>
           <Field label="Şifre" required hint={form.password && pwErrors.length ? `Eksik: ${pwErrors.join(', ')}` : 'En az 8 karakter, harf ve rakam'}>
@@ -237,6 +250,9 @@ export default function UsersPage() {
             <input type="checkbox" checked={form.requirePasswordChange} onChange={(e) => setForm({ ...form, requirePasswordChange: e.target.checked })} />
             İlk girişte kendi şifresini belirlesin
           </label>
+          {createMissing.length > 0 && (form.name || form.username || form.email || form.password) && (
+            <Notice tone="warning">{missingText(createMissing)}</Notice>
+          )}
           <Notice tone="info">Kaydedilen kişi bu bilgilerle hemen giriş yapar ve yalnızca seçtiğiniz rolün ekranlarını görür.</Notice>
         </form>
       </Modal>
@@ -297,7 +313,7 @@ export default function UsersPage() {
         footer={(
           <>
             <Button variant="secondary" onClick={() => setEditTarget(null)}>Vazgeç</Button>
-            <Button loading={profileM.isPending} disabled={(editTarget?.name || '').trim().length < 2}
+            <Button loading={profileM.isPending} disabled={editMissing.length > 0}
               onClick={() => profileM.mutate({ id: editTarget.id, name: editTarget.name.trim(), email: editTarget.email.trim() }, { onSuccess: () => setEditTarget(null) })}>
               Kaydet
             </Button>
@@ -306,8 +322,12 @@ export default function UsersPage() {
       >
         {editTarget && (
           <div className="gs-form">
-            <Field label="Ad soyad"><input className="gs-input" value={editTarget.name} onChange={(e) => setEditTarget({ ...editTarget, name: e.target.value })} /></Field>
-            <Field label="E-posta"><input className="gs-input" type="email" value={editTarget.email} onChange={(e) => setEditTarget({ ...editTarget, email: e.target.value })} /></Field>
+            <Field label="Ad soyad" required><input className="gs-input" value={editTarget.name} maxLength={100} onChange={(e) => setEditTarget({ ...editTarget, name: e.target.value })} /></Field>
+            <Field label="E-posta" required hint="Zorunlu alan; silinemez, yalnızca değiştirilebilir">
+              <input className="gs-input" type="email" required value={editTarget.email} maxLength={120}
+                aria-invalid={!isEmail(editTarget.email)} onChange={(e) => setEditTarget({ ...editTarget, email: e.target.value.replace(/\s/g, '') })} />
+            </Field>
+            {editMissing.length > 0 && <Notice tone="warning">{missingText(editMissing)}</Notice>}
           </div>
         )}
       </Modal>

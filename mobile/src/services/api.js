@@ -579,6 +579,8 @@ export const apiCreateSaleOrder = async ({ tableNo, paymentMethod, items }) =>
 export const apiPosTables = async () => result(await request('/pos/tables'));
 export const apiPosMenu = async () => result(await request('/pos/menu'));
 export const apiPosSummary = async () => result(await request('/pos/summary'));
+/** Yönetim panosu: dönem + önceki dönem karşılaştırması, trend, kırılımlar, kayıp önleme, canlı operasyon */
+export const apiDashboard = async (from, to) => result(await request(`/analytics/dashboard?from=${from}&to=${to}`));
 export const apiPosOpenCheck = async (tableId, guestCount = 2) =>
   result(await request(`/pos/tables/${tableId}/open`, { method: 'POST', body: { guestCount } }));
 export const apiPosCheck = async (checkId) => result(await request(`/pos/checks/${checkId}`));
@@ -602,6 +604,9 @@ export const apiPosVoidPayment = async (paymentId, reason) =>
 // ── Yazdırma (mutfak / bar / kasa fiş yazıcıları) ve mali belge ─────────────
 export const apiPrintCheck = async (checkId, type = 'BILL') =>
   result(await request(`/print/checks/${checkId}?type=${type}`, { method: 'POST' }));
+/** Fiş görseli: yazıcı olmadan ekranda gösterilecek satırlar (yazıcı çıktısıyla aynı) */
+export const apiPrintPreview = async (checkId, type = 'RECEIPT') =>
+  result(await request(`/print/checks/${checkId}/preview?type=${type}`));
 export const apiPrintJobs = async () => result(await request('/print/jobs'));
 export const apiPrinters = async () => result(await request('/print/printers'));
 export const apiFiscalStatus = async () => result(await request('/fiscal/status'));
@@ -612,6 +617,9 @@ export const apiFiscalOkc = async (checkId, receiptNo, zNo) =>
   result(await request(`/fiscal/checks/${checkId}/okc`, { method: 'POST', body: { receiptNo, zNo } }));
 export const apiFiscalSummary = async (date) => result(await request(`/fiscal/summary${date ? `?date=${date}` : ''}`));
 export const apiPosKitchen = async () => result(await request('/pos/kitchen'));
+/** Masa bazlı toplu mutfak durumu: masanın siparişi birlikte hazırlanır / servis edilir */
+export const apiPosCheckKitchenStatus = async (checkId, status, itemIds) =>
+  result(await request(`/pos/checks/${checkId}/kitchen-status`, { method: 'PUT', body: { status, itemIds } }));
 // Masa düzeni (Kasiyer / Müdür / Yönetici): işletmeye göre masa ekleme, bölüm, kapasite, kullanım durumu
 export const apiPosCreateTable = async ({ number, area, capacity }) =>
   result(await request('/pos/tables', { method: 'POST', body: { number, area, capacity } }));

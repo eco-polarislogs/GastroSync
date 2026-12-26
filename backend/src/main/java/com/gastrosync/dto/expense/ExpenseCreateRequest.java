@@ -34,6 +34,7 @@ public class ExpenseCreateRequest {
     /** Geriye donuk uyumluluk icin kabul edilir; dikkate alinmaz (expenseDate'ten turetilir) */
     private String period;
 
+    @NotNull(message = "Belge (fatura) tarihi zorunludur")
     private LocalDate expenseDate;
 
     @Size(max = 500)
@@ -53,7 +54,9 @@ public class ExpenseCreateRequest {
     @Size(max = 60)
     private String invoiceNumber;
 
-    @Size(max = 150)
+    /** Zorunlu: kime / hangi kuruma odendigi (tedarikci, kurum, personel) */
+    @NotBlank(message = "Karşı taraf (tedarikçi / kurum) zorunludur")
+    @Size(max = 150, message = "Karşı taraf en fazla 150 karakter olabilir")
     private String counterparty;
 
     /** KDV orani (%): 0, 1, 10, 20 */

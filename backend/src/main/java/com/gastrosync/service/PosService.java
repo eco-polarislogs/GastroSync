@@ -344,6 +344,52 @@ public class PosService {
         return checkDetail(c.getId());
     }
 
+    /**
+     * Masa bazli toplu mutfak durumu: ayni masanin siparisi birlikte hazirlanir ve birlikte servis edilir.
+     * itemIds bos ise adisyondaki uygun tum aktif kalemler guncellenir; zaten ilerlemis kalemler atlanir.
+     */
+    public Map<String, Object> updateCheckItemsStatus(Long checkId, List<Long> itemIds, String rawStatus) {
+        AuthenticatedUser actor = currentUserService.require();
+        String status = rawStatus == null ? "" : rawStatus.trim().toUpperCase(Locale.ROOT);
+        TableCheck c = lockOpen(checkId);
+        boolean kitchenRole = currentUserService.can(Permissions.P.KITCHEN_OPERATE);
+        boolean posRole = currentUserService.can(Permissions.P.POS_OPERATE);
+        Set<String> from = switch (status) {
+            case CheckItem.PREPARING -> Set.of(CheckItem.ORDERED);
+            case CheckItem.READY -> Set.of(CheckItem.ORDERED, CheckItem.PREPARING);
+            case CheckItem.SERVED -> Set.of(CheckItem.READY);
+            default -> throw new IllegalArgumentException("Gecersiz durum: " + rawStatus + " (PREPARING, READY, SERVED)");
+        };
+        if (!CheckItem.SERVED.equals(status) && !kitchenRole) {
+            throw new AccessDeniedException("Hazirlanma durumunu yalnizca Mutfak Sefi guncelleyebilir");
+        }
+        if (CheckItem.SERVED.equals(status) && !posRole && !kitchenRole) {
+            throw new AccessDeniedException("Servis bilgisini Kasa / Mutfak girebilir");
+        }
+        Set<Long> wanted = itemIds == null || itemIds.isEmpty() ? null : new java.util.HashSet<>(itemIds);
+        LocalDateTime now = LocalDateTime.now();
+        List<String> changed = new ArrayList<>();
+        for (CheckItem item : itemRepository.findByCheckIdOrderByIdAsc(c.getId())) {
+            if (!item.isActive() || !from.contains(item.getStatus())) continue;
+            if (wanted != null && !wanted.contains(item.getId())) continue;
+            item.setStatus(status);
+            item.setStatusChangedAt(now);
+            item.setStatusChangedBy(actor.displayName());
+            itemRepository.save(item);
+            changed.add(item.getQuantity() + " x " + item.getProductName());
+        }
+        if (changed.isEmpty()) throw new BusinessRuleException("Bu masada guncellenecek uygun kalem yok");
+        Map<String, Object> evt = new LinkedHashMap<>();
+        evt.put("type", status);
+        evt.put("tableNumber", c.getTableNumber());
+        evt.put("checkId", c.getId());
+        evt.put("product", String.join(", ", changed));
+        evt.put("count", changed.size());
+        notificationService.publish("/topic/kitchen", evt);
+        notificationService.publish("/topic/tables", evt);
+        return checkDetail(c.getId());
+    }
+
     public Map<String, Object> cancelItem(Long itemId, String reason) {
         AuthenticatedUser actor = requirePosOrApprover();
         String why = requireReason(reason);

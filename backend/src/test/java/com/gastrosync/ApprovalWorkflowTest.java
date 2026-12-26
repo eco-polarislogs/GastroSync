@@ -134,6 +134,40 @@ class ApprovalWorkflowTest {
     }
 
     @Test
+    @DisplayName("Mutfak: masanin siparisi tek fiste birlikte hazirlanir; toplu durum yalnizca uygun kalemleri ilerletir")
+    void kitchenTicketPerTableBatchStatus() throws Exception {
+        InventoryItem meat = stockItem("Masa Fisi Et", "50", "100");
+        Recipe steak = approvedRecipe("Masa Biftek", "500", meat);
+        Recipe tea = approvedRecipe("Masa Cay", "40", meat);
+        Long checkId = openCheckWith(steak, 2, tea, 3);
+
+        // Kasiyer mutfak durumunu ilerletemez
+        mvc.perform(put("/api/pos/checks/" + checkId + "/kitchen-status").header("Authorization", auth("cashier"))
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"status\":\"PREPARING\"}"))
+                .andExpect(status().isForbidden());
+
+        // Sef masanin tum siparisini birlikte hazirlamaya alir
+        mvc.perform(put("/api/pos/checks/" + checkId + "/kitchen-status").header("Authorization", auth("chef"))
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"status\":\"PREPARING\"}"))
+                .andExpect(status().isOk());
+        assertTrue(items(checkId).stream().allMatch(i -> CheckItem.PREPARING.equals(i.getStatus())));
+
+        // Masanin tamami birlikte hazir -> kasiyer hepsini birlikte servis eder
+        mvc.perform(put("/api/pos/checks/" + checkId + "/kitchen-status").header("Authorization", auth("chef"))
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"status\":\"READY\"}"))
+                .andExpect(status().isOk());
+        mvc.perform(put("/api/pos/checks/" + checkId + "/kitchen-status").header("Authorization", auth("cashier"))
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"status\":\"SERVED\"}"))
+                .andExpect(status().isOk());
+        assertTrue(items(checkId).stream().allMatch(i -> CheckItem.SERVED.equals(i.getStatus())));
+
+        // Ilerletilecek kalem kalmadiysa anlasilir hata
+        mvc.perform(put("/api/pos/checks/" + checkId + "/kitchen-status").header("Authorization", auth("chef"))
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"status\":\"READY\"}"))
+                .andExpect(status().is4xxClientError());
+    }
+
+    @Test
     @DisplayName("Hazirlanan kalem: kasiyer dogrudan iptal edemez, talep acar; tahsilat bekler; Mudur onaylar ve kalem iptal olur")
     void itemVoidRequestApprovedByManager() throws Exception {
         InventoryItem meat = stockItem("Kiyma", "50", "300");

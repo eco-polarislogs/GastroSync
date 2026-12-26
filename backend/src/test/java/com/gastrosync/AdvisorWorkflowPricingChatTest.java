@@ -84,6 +84,7 @@ class AdvisorWorkflowPricingChatTest {
         r.setExpenseDate(LocalDate.now());
         r.setInvoiceNumber(invoice);
         r.setVatRate(new BigDecimal("20"));
+        r.setCounterparty("Enerjisa");
         return r;
     }
 

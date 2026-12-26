@@ -152,53 +152,131 @@ public class PrintService {
         }
     }
 
+    /** Fis satiri: yazici (ESC/POS) ve ekran gorseli ayni modelden uretilir, ikisi birebir aynidir */
+    public record ReceiptRow(String kind, String text, String right, String align, boolean bold, boolean big) {
+        static ReceiptRow center(String t) { return new ReceiptRow("text", t, null, "center", false, false); }
+        static ReceiptRow title(String t) { return new ReceiptRow("text", t, null, "center", true, true); }
+        static ReceiptRow strong(String t) { return new ReceiptRow("text", t, null, "center", true, false); }
+        static ReceiptRow left(String t) { return new ReceiptRow("text", t, null, "left", false, false); }
+        static ReceiptRow pair(String l, String r) { return new ReceiptRow("pair", l, r, "left", false, false); }
+        static ReceiptRow total(String l, String r) { return new ReceiptRow("pair", l, r, "left", true, true); }
+        static ReceiptRow boldPair(String l, String r) { return new ReceiptRow("pair", l, r, "left", true, false); }
+        static ReceiptRow rule() { return new ReceiptRow("rule", null, null, "left", false, false); }
+    }
+
     /**
-     * Adisyon dokumu (BILL, odeme oncesi) veya bilgi fisi (RECEIPT, odeme sonrasi).
+     * Adisyon dokumu (BILL, odeme oncesi) veya bilgi fisi (RECEIPT, odeme sonrasi) satirlari.
+     * Basliktaki isletme kimligi (unvan, adres, vergi dairesi, VKN) Kurulum > Isletme bilgilerinden okunur.
      * check: PosService.checkDetail ciktisi.
      */
     @SuppressWarnings("unchecked")
+    public List<ReceiptRow> receiptRows(Map<String, Object> check, String type) {
+        boolean receipt = "RECEIPT".equals(type);
+        com.gastrosync.model.BusinessProfile bp = businessProfile.current();
+        String name = businessProfile.displayName();
+        List<ReceiptRow> rows = new ArrayList<>();
+        rows.add(ReceiptRow.title(name));
+        if (str(bp.getCompanyTitle()) != null && !bp.getCompanyTitle().equals(name)) rows.add(ReceiptRow.center(bp.getCompanyTitle()));
+        String addr = String.join(" ", java.util.stream.Stream.of(str(bp.getAddress()), str(bp.getCity()))
+                .filter(java.util.Objects::nonNull).toList());
+        if (!addr.isBlank()) rows.add(ReceiptRow.center(addr));
+        if (str(bp.getPhone()) != null) rows.add(ReceiptRow.center("Tel: " + bp.getPhone()));
+        if (str(bp.getTaxId()) != null) {
+            rows.add(ReceiptRow.center((str(bp.getTaxOffice()) != null ? bp.getTaxOffice() + " V.D. · " : "")
+                    + (bp.getTaxId().length() == 11 ? "TCKN: " : "VKN: ") + bp.getTaxId()));
+        }
+        rows.add(ReceiptRow.rule());
+        rows.add(ReceiptRow.strong(receipt ? "BİLGİ FİŞİ" : "ADİSYON DÖKÜMÜ"));
+        Object when = check.get("closedAt");
+        String stamp = when instanceof LocalDateTime t ? t.format(TS) : LocalDateTime.now().format(TS);
+        rows.add(ReceiptRow.pair("Tarih", stamp));
+        rows.add(ReceiptRow.pair("Adisyon", String.valueOf(check.get("checkNo"))));
+        rows.add(ReceiptRow.pair("Masa", check.get("tableNumber")
+                + (check.get("guestCount") != null ? " · " + check.get("guestCount") + " kişi" : "")));
+        String closedBy = str(check.get("closedBy"));
+        String staff = closedBy != null ? closedBy : str(check.get("openedBy"));
+        if (staff != null) rows.add(ReceiptRow.pair(closedBy != null ? "Kasiyer" : "Garson", staff));
+        rows.add(ReceiptRow.rule());
+        List<Object> items = (List<Object>) check.getOrDefault("items", List.of());
+        for (Object o : items) {
+            Map<String, Object> it = asMap(o);
+            if (it == null) continue;
+            if ("CANCELLED".equals(String.valueOf(it.get("status")))) continue;
+            boolean comp = Boolean.TRUE.equals(it.get("comp"));
+            int qty = it.get("quantity") instanceof Number n ? n.intValue() : 1;
+            rows.add(ReceiptRow.pair(qty + " x " + it.get("productName"), comp ? "İKRAM" : money(it.get("lineTotal"))));
+            if (qty > 1 && it.get("unitPrice") != null) rows.add(ReceiptRow.left("    @ " + money(it.get("unitPrice"))));
+        }
+        rows.add(ReceiptRow.rule());
+        BigDecimal discount = dec(check.get("discountAmount"));
+        if (discount.signum() > 0) {
+            rows.add(ReceiptRow.pair("Ara toplam", money(check.get("subtotal"))));
+            rows.add(ReceiptRow.pair("İndirim", "-" + money(discount)));
+        }
+        rows.add(ReceiptRow.total("TOPLAM", money(check.get("total"))));
+        if (check.get("vatAmount") != null) rows.add(ReceiptRow.pair("Toplam KDV (dahil)", money(check.get("vatAmount"))));
+        List<Object> pays = (List<Object>) check.getOrDefault("payments", List.of());
+        if (!pays.isEmpty()) {
+            rows.add(ReceiptRow.rule());
+            for (Object o : pays) {
+                Map<String, Object> pm = asMap(o);
+                if (pm == null || Boolean.TRUE.equals(pm.get("voided"))) continue;
+                rows.add(ReceiptRow.pair(methodLabel(String.valueOf(pm.get("method")))
+                        + (pm.get("label") != null ? " (" + pm.get("label") + ")" : ""), money(pm.get("amount"))));
+                if (pm.get("changeAmount") != null && dec(pm.get("changeAmount")).signum() > 0) {
+                    rows.add(ReceiptRow.pair("  Para üstü", money(pm.get("changeAmount"))));
+                }
+            }
+            BigDecimal remaining = dec(check.get("remainingAmount"));
+            if (remaining.signum() > 0) rows.add(ReceiptRow.boldPair("KALAN", money(remaining)));
+        }
+        rows.add(ReceiptRow.rule());
+        rows.add(ReceiptRow.center(receipt
+                ? "Bu belge bilgi amaçlıdır; mali belge yerine geçmez. Mali belgeniz ayrıca verilir."
+                : "Ödeme öncesi bilgilendirmedir; mali belge yerine geçmez."));
+        rows.add(ReceiptRow.center(businessProfile.receiptFooter()));
+        return rows;
+    }
+
+    /** Ekran gorseli: yazici olmadan fisi gostermek, yazdirmak (PDF) veya resim olarak kaydetmek icin */
+    public Map<String, Object> receiptPreview(Map<String, Object> check, String type) {
+        String t = "RECEIPT".equals(type) ? "RECEIPT" : "BILL";
+        Map<String, Object> m = new LinkedHashMap<>();
+        m.put("type", t);
+        m.put("checkId", check.get("id"));
+        m.put("checkNo", check.get("checkNo"));
+        m.put("tableNumber", check.get("tableNumber"));
+        m.put("width", 42);
+        m.put("rows", receiptRows(check, t));
+        m.put("printerReady", !printerRepository.findByStationAndActiveTrue(Printer.RECEIPT).isEmpty());
+        return m;
+    }
+
+    private static void render(EscPos e, List<ReceiptRow> rows) {
+        for (ReceiptRow r : rows) {
+            if ("rule".equals(r.kind())) { e.left().rule(); continue; }
+            if ("center".equals(r.align())) e.center(); else e.left();
+            if (r.bold()) e.bold(true);
+            if (r.big()) e.big(true);
+            if ("pair".equals(r.kind())) e.pair(r.text(), r.right()); else e.wrap(r.text(), null);
+            if (r.big()) e.big(false);
+            if (r.bold()) e.bold(false);
+        }
+        e.left();
+    }
+
+    /** Adisyon dokumu / bilgi fisini tanimli kasa yazicilarina gonderir (ayni satirlar ekranda da gosterilir) */
     public List<PrintJob> printCheck(Map<String, Object> check, String type) {
         List<Printer> targets = printerRepository.findByStationAndActiveTrue(Printer.RECEIPT);
-        if (targets.isEmpty()) throw new BusinessRuleException("Aktif kasa (RECEIPT) yazicisi tanimli degil. Ayarlar > Yazicilar'dan ekleyin "
-                + "veya tarayicidan yazdirin.");
+        if (targets.isEmpty()) throw new BusinessRuleException("Aktif kasa (RECEIPT) yazicisi tanimli degil. Fis gorselini "
+                + "'Fisi goruntule' ile acip yazdirabilir veya PDF / resim olarak kaydedebilirsiniz.");
         boolean receipt = "RECEIPT".equals(type);
+        List<ReceiptRow> rows = receiptRows(check, type);
         List<PrintJob> jobs = new ArrayList<>();
         for (Printer p : targets) {
             EscPos e = new EscPos(p.getCharsPerLine());
-            e.center().bold(true).big(true).line(businessProfile.displayName()).big(false).bold(false)
-                    .line(receipt ? "BILGI FISI" : "ADISYON DOKUMU")
-                    .line("Masa " + check.get("tableNumber") + " · " + check.get("checkNo"))
-                    .line(LocalDateTime.now().format(TS)).left().rule();
-            List<Object> items = (List<Object>) check.getOrDefault("items", List.of());
-            for (Object o : items) {
-                Map<String, Object> it = asMap(o);
-                if (it == null) continue;
-                String status = String.valueOf(it.get("status"));
-                if ("CANCELLED".equals(status)) continue;
-                boolean comp = Boolean.TRUE.equals(it.get("comp"));
-                String name = it.get("quantity") + " x " + it.get("productName");
-                e.pair(name, comp ? "IKRAM" : money(it.get("lineTotal")));
-            }
-            e.rule();
-            BigDecimal discount = dec(check.get("discountAmount"));
-            if (discount.signum() > 0) e.pair("Ara toplam", money(check.get("subtotal"))).pair("Indirim", "-" + money(discount));
-            e.bold(true).big(true).pair("TOPLAM", money(check.get("total"))).big(false).bold(false);
-            if (check.get("vatAmount") != null) e.pair("KDV dahil (KDV)", money(check.get("vatAmount")));
-            List<Object> pays = (List<Object>) check.getOrDefault("payments", List.of());
-            if (!pays.isEmpty()) {
-                e.rule();
-                for (Object o : pays) {
-                    Map<String, Object> pm = asMap(o);
-                    if (pm == null || Boolean.TRUE.equals(pm.get("voided"))) continue;
-                    e.pair(methodLabel(String.valueOf(pm.get("method"))) + (pm.get("label") != null ? " (" + pm.get("label") + ")" : ""), money(pm.get("amount")));
-                    if (pm.get("changeAmount") != null && dec(pm.get("changeAmount")).signum() > 0) e.pair("  Para ustu", money(pm.get("changeAmount")));
-                }
-                BigDecimal remaining = dec(check.get("remainingAmount"));
-                if (remaining.signum() > 0) e.bold(true).pair("KALAN", money(remaining)).bold(false);
-            }
-            e.rule().center();
-            if (receipt) e.wrap("Bu belge bilgi amaclidir; mali belge yerine gecmez. Mali belgeniz ayrica verilir.", null);
-            e.line(businessProfile.receiptFooter()).left().cut();
+            render(e, rows);
+            e.cut();
             jobs.add(enqueue(p, receipt ? "RECEIPT" : "BILL", "Masa " + check.get("tableNumber") + " · " + (receipt ? "Fis" : "Adisyon"), e.bytes()));
         }
         return jobs;
@@ -331,6 +409,7 @@ public class PrintService {
             m.put("productName", ci.getProductName());
             m.put("quantity", ci.getQuantity());
             m.put("lineTotal", ci.getLineTotal());
+            m.put("unitPrice", ci.getUnitPrice());
             m.put("status", ci.getStatus());
             m.put("comp", ci.isComp());
             return m;

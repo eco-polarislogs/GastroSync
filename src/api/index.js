@@ -67,6 +67,8 @@ export const setupApi = {
 
 export const analyticsApi = {
   menuPricing: (days) => get('/analytics/menu-pricing', days ? { days } : undefined),
+  /** Yönetim panosu: dönem + önceki dönem karşılaştırması, trend, kırılımlar, kayıp önleme, canlı operasyon */
+  dashboard: (from, to) => get('/analytics/dashboard', { from, to }),
 }
 
 export const salesApi = {
@@ -131,6 +133,8 @@ export const posApi = {
   setDiscount: (checkId, { percent, amount, reason }) => put(`/pos/checks/${checkId}/discount`, { percent, amount, reason }),
   removeDiscount: (checkId) => del(`/pos/checks/${checkId}/discount`),
   kitchen: () => get('/pos/kitchen'),
+  /** Masa bazlı toplu mutfak durumu: masanın siparişi birlikte hazırlanır / servis edilir */
+  checkKitchenStatus: (checkId, status, itemIds) => put(`/pos/checks/${checkId}/kitchen-status`, { status, itemIds }),
   summary: (date) => get('/pos/summary', date ? { date } : undefined),
   closedChecks: (params) => get('/pos/checks', params),
 }
@@ -143,6 +147,8 @@ export const printApi = {
   deletePrinter: (id) => del(`/print/printers/${id}`),
   testPrinter: (id) => post(`/print/printers/${id}/test`),
   printCheck: (checkId, type = 'BILL') => post(`/print/checks/${checkId}?type=${type}`),
+  /** Fiş görseli: yazıcı olmadan ekranda gösterilecek satırlar (yazıcı çıktısıyla aynı) */
+  preview: (checkId, type = 'RECEIPT') => get(`/print/checks/${checkId}/preview`, { type }),
   jobs: () => get('/print/jobs'),
   retry: (id) => post(`/print/jobs/${id}/retry`),
 }

@@ -5,6 +5,7 @@ import { inventoryApi } from '../api'
 import { useAuthStore, useInventoryStore, mapInventoryItem, ROLE_COLORS } from '../store'
 import { FiAlertTriangle, FiSearch, FiFilter, FiLogOut, FiPackage, FiBarChart2, FiSettings, FiCheck, FiX, FiArrowLeft, FiCamera, FiTruck, FiClock, FiCheckCircle } from 'react-icons/fi'
 import { notifySuccess, notifyError } from '../utils/notify'
+import { isBlank, isNonNegative, isPositive, missingLabels, missingText } from '../utils/validation'
 import { TRANSLATIONS, getCategoryLabel } from '../utils/translations'
 import RestaurantTeamChat from '../components/RestaurantTeamChat'
 import StockCountPanel from './StockCountPanel'
@@ -74,14 +75,25 @@ export default function WarehouseMobile({ isEmbedded = false }) {
 
   const handleCreateNewItem = async (e) => {
     e.preventDefault()
-    if (!newItemForm.name.trim()) return
+    // Zorunlu alanlar: ürün adı, kategori, birim, kritik stok ve birim maliyet (reçete maliyeti buna dayanır)
+    const missing = missingLabels([
+      ['Ürün adı', !isBlank(newItemForm.name)],
+      ['Kategori', !isBlank(newItemForm.category)],
+      ['Birim', !isBlank(newItemForm.unit)],
+      ['Kritik (min.) stok', isNonNegative(newItemForm.minStock)],
+      ['Birim maliyet', isPositive(newItemForm.unitCost)],
+    ])
+    if (missing.length) {
+      notifyError(missingText(missing), 'Ürün oluşturulamadı')
+      return
+    }
     const payload = {
       name: newItemForm.name.trim(),
-      category: newItemForm.category || 'Genel',
+      category: newItemForm.category,
       currentStock: parseFloat(newItemForm.currentStock) || 0,
-      minStock: parseFloat(newItemForm.minStock) || 0,
-      unit: newItemForm.unit || 'adet',
-      unitCost: parseFloat(newItemForm.unitCost) || 0,
+      minStock: parseFloat(newItemForm.minStock),
+      unit: newItemForm.unit,
+      unitCost: parseFloat(newItemForm.unitCost),
       supplier: newItemForm.supplier || '',
       barcode: newItemForm.barcode ? newItemForm.barcode.trim() : '',
     }
@@ -1144,7 +1156,7 @@ export default function WarehouseMobile({ isEmbedded = false }) {
 
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
                 <div className="wh-modal-field">
-                  <label style={{ fontWeight: '700', fontSize: '13px', color: '#0f172a' }}>{t.category}</label>
+                  <label style={{ fontWeight: '700', fontSize: '13px', color: '#0f172a' }}>{t.category} *</label>
                   <select
                     className="wh-modal-input"
                     value={newItemForm.category}
@@ -1161,7 +1173,7 @@ export default function WarehouseMobile({ isEmbedded = false }) {
                 </div>
 
                 <div className="wh-modal-field">
-                  <label style={{ fontWeight: '700', fontSize: '13px', color: '#0f172a' }}>{t.unit}</label>
+                  <label style={{ fontWeight: '700', fontSize: '13px', color: '#0f172a' }}>{t.unit} *</label>
                   <select
                     className="wh-modal-input"
                     value={newItemForm.unit}
@@ -1191,8 +1203,9 @@ export default function WarehouseMobile({ isEmbedded = false }) {
                 </div>
 
                 <div className="wh-modal-field">
-                  <label style={{ fontWeight: '700', fontSize: '13px', color: '#0f172a' }}>{t.criticalMinStockLabel}</label>
+                  <label style={{ fontWeight: '700', fontSize: '13px', color: '#0f172a' }}>{t.criticalMinStockLabel} *</label>
                   <input
+                    required
                     type="number"
                     step="any"
                     min="0"
@@ -1206,11 +1219,12 @@ export default function WarehouseMobile({ isEmbedded = false }) {
 
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
                 <div className="wh-modal-field">
-                  <label style={{ fontWeight: '700', fontSize: '13px', color: '#0f172a' }}>{t.unitCostLabel}</label>
+                  <label style={{ fontWeight: '700', fontSize: '13px', color: '#0f172a' }}>{t.unitCostLabel} *</label>
                   <input
+                    required
                     type="number"
                     step="0.01"
-                    min="0"
+                    min="0.01"
                     placeholder="0.00"
                     value={newItemForm.unitCost}
                     onChange={(e) => setNewItemForm({ ...newItemForm, unitCost: e.target.value })}

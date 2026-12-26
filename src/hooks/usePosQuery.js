@@ -54,6 +54,7 @@ function usePosMutation(fn, message) {
 export const useOpenCheck = () => usePosMutation(({ tableId, guestCount }) => posApi.openCheck(tableId, guestCount))
 export const useAddItems = () => usePosMutation(({ checkId, items }) => posApi.addItems(checkId, items), 'Sipariş mutfağa iletildi.')
 export const useItemStatus = () => usePosMutation(({ itemId, status }) => posApi.itemStatus(itemId, status))
+export const useCheckKitchenStatus = () => usePosMutation(({ checkId, status, itemIds }) => posApi.checkKitchenStatus(checkId, status, itemIds))
 export const useCancelItem = () => usePosMutation(({ itemId, reason }) => posApi.cancelItem(itemId, reason), 'Kalem iptal edildi.')
 export const useTransferCheck = () => usePosMutation(({ checkId, tableId }) => posApi.transfer(checkId, tableId), 'Adisyon taşındı.')
 export const usePayCheck = () => usePosMutation(({ checkId, paymentMethod, receivedAmount }) => posApi.pay(checkId, paymentMethod, receivedAmount))

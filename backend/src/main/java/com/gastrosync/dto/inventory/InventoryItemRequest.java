@@ -4,6 +4,7 @@ import java.math.BigDecimal;
 
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 
 /**
@@ -13,7 +14,7 @@ import jakarta.validation.constraints.Size;
  */
 public class InventoryItemRequest {
 
-    @NotBlank(message = "Urun adi zorunludur")
+    @NotBlank(message = "Ürün adı zorunludur")
     @Size(max = 150)
     private String name;
 
@@ -24,6 +25,7 @@ public class InventoryItemRequest {
     @DecimalMin(value = "0.0", message = "Stok negatif olamaz")
     private BigDecimal currentStock;
 
+    @NotNull(message = "Minimum (kritik) stok seviyesi zorunludur")
     @DecimalMin(value = "0.0", message = "Minimum stok negatif olamaz")
     private BigDecimal minStock;
 
@@ -31,7 +33,8 @@ public class InventoryItemRequest {
     @Size(max = 20)
     private String unit;
 
-    @DecimalMin(value = "0.0", message = "Birim maliyet negatif olamaz")
+    @NotNull(message = "Birim maliyet zorunludur (reçete maliyeti bu değerle hesaplanır)")
+    @DecimalMin(value = "0.0", inclusive = false, message = "Birim maliyet 0'dan büyük olmalıdır")
     private BigDecimal unitCost;
 
     @Size(max = 150)

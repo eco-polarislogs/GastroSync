@@ -12,13 +12,14 @@ import {
   apiPosCancelItem, apiPosCancelCheck, apiZReport, apiCreateCashClosing, apiFetchCashClosings,
   apiPosCreateTable, apiPosUpdateTable, apiPosTransfer, apiExplainCashClosing,
   apiRequestApproval, apiDecideApproval, apiPosComp, apiPosDiscount, apiPosRemoveDiscount,
-  apiPosAddPayment, apiPosVoidPayment, apiPrintCheck, apiFiscalForCheck, apiFiscalEArsiv, apiFiscalOkc,
+  apiPosAddPayment, apiPosVoidPayment, apiFiscalForCheck, apiFiscalEArsiv, apiFiscalOkc,
 } from '../services/api';
 import { subscribeOffline } from '../services/offlineQueue';
 import mobileWebSocketService from '../services/websocketService';
 import { THEME } from '../theme/tokens';
 import { Section, Chip, Btn, Badge, Input, Empty, Tabs, Stepper, money, moneyShort, num, todayIso, useMore, s } from './mobileUi';
 import ApprovalsList, { APPROVAL_TYPE } from './ApprovalsScreen';
+import ReceiptPreview from '../components/ReceiptPreview';
 
 const ITEM_STATUS = {
   ORDERED: { label: 'Sırada', tone: 'warning' },
@@ -501,10 +502,9 @@ function CheckModal({ checkId, canOperate, canApproveCancel, canDiscount, tables
     const res = await run(() => apiPosVoidPayment(voidTarget.id, reason.trim()), '✓ Tahsilat geri alındı');
     if (res && res.data) { setCheck(res.data); setVoidTarget(null); setReason(''); }
   };
-  const printBill = async (type) => {
-    await run(() => apiPrintCheck(receipt?.checkId || checkId, type),
-      type === 'RECEIPT' ? '✓ Bilgi fişi yazıcıya gönderildi' : '✓ Adisyon yazıcıya gönderildi');
-  };
+  // Fiş görseli: yazıcı olmasa da ekranda gösterilir, PDF kaydedilir / yazdırılır
+  const [preview, setPreview] = React.useState(null);
+  const printBill = (type) => setPreview(type);
   const linkOkc = async () => {
     const id = receipt?.checkId || checkId;
     const res = await run(() => apiFiscalOkc(id, okcNo.trim(), zNo.trim() || undefined), '✓ ÖKC fişi adisyona bağlandı');
@@ -892,7 +892,7 @@ function CheckModal({ checkId, canOperate, canApproveCancel, canDiscount, tables
             )}
             {mode === 'check' && canOperate && !cancel && !action && <Btn label="Masa taşı" variant="secondary" onPress={() => setMode('move')} style={st.half} />}
             {mode === 'check' && canOperate && items.length > 0 && !cancel && !action && (
-              <Btn label="🖨 Yazdır" variant="secondary" disabled={busy} onPress={() => printBill('BILL')} style={st.half} />
+              <Btn label="🧾 Adisyon dökümü" variant="secondary" disabled={busy} onPress={() => printBill('BILL')} style={st.half} />
             )}
             {mode === 'move' && <Btn label="Geri" variant="secondary" onPress={() => setMode('check')} style={{ flex: 1 }} />}
             {mode === 'check' && items.length > 0 && !hasDiscount && !action && !cancel && (canOperate || canDiscount)
@@ -916,11 +916,14 @@ function CheckModal({ checkId, canOperate, canApproveCancel, canDiscount, tables
                 disabled={busy || due <= 0 || overpay || (change !== null && change < 0) || (payMode === 'items' && !picked.length)}
                 onPress={() => pay(due)} style={{ flex: 2 }} />
             )}
-            {mode === 'receipt' && <Btn label="🖨 Bilgi fişi" variant="secondary" disabled={busy} onPress={() => printBill('RECEIPT')} style={{ flex: 1 }} />}
+            {mode === 'receipt' && <Btn label="🧾 Fişi görüntüle" variant="secondary" disabled={busy} onPress={() => printBill('RECEIPT')} style={{ flex: 1 }} />}
             {mode === 'receipt' && <Btn label="Tamam" onPress={onClose} style={{ flex: 1 }} />}
           </View>
         </View>
       </View>
+      {preview && (receipt?.checkId || checkId) && (
+        <ReceiptPreview checkId={receipt?.checkId || checkId} type={preview} onClose={() => setPreview(null)} showToast={showToast} />
+      )}
     </Modal>
   );
 }
