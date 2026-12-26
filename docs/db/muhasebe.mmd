@@ -1,0 +1,92 @@
+erDiagram
+  Expense ||--o{ ExpensePayment : "ödemeleri"
+  Expense {
+    bigint id PK
+    varchar title
+    varchar category
+    varchar sub_type
+    decimal amount
+    varchar period
+    date expense_date
+    varchar recorded_by
+    varchar note
+    boolean is_owned_property
+    boolean paid_by_cashier
+    boolean recorded_in_ledger
+    boolean sent_to_advisor
+    varchar status
+    varchar payment_status
+    varchar rejection_reason
+    date due_date
+    varchar invoice_number
+    varchar counterparty
+    decimal vat_rate
+    decimal paid_amount
+    varchar last_payment_method
+    varchar approved_by
+    timestamp approved_at
+    varchar finalized_by
+    timestamp finalized_at
+    varchar rejected_by
+    timestamp rejected_at
+    varchar submitted_by
+    timestamp submitted_at
+    varchar advisor_note
+    bigint inventory_item_id FK
+    decimal purchase_quantity
+    decimal delivered_quantity
+    timestamp created_at
+    boolean is_deleted
+  }
+  ExpensePayment {
+    bigint id PK
+    bigint expense_id FK
+    decimal amount
+    varchar method
+    date payment_date
+    varchar paid_by
+    timestamp created_at
+    varchar note
+  }
+  AccountingPeriod {
+    bigint id PK
+    varchar period
+    varchar status
+    varchar closed_by
+    timestamp closed_at
+    varchar reopened_by
+    timestamp reopened_at
+    varchar note
+  }
+  CashClosing {
+    bigint id PK
+    date business_date
+    decimal opening_float
+    decimal cash_sales
+    decimal cash_paid_out
+    decimal expected_cash
+    decimal counted_cash
+    decimal difference
+    decimal card_sales
+    decimal meal_card_sales
+    varchar closed_by
+    timestamp closed_at
+    varchar note
+    varchar status
+    varchar reviewed_by
+    timestamp reviewed_at
+    varchar review_note
+  }
+  BusinessProfile {
+    bigint id PK
+    varchar restaurant_name
+    varchar company_title
+    varchar tax_id
+    varchar tax_office
+    varchar address
+    varchar city
+    varchar phone
+    varchar receipt_footer
+    timestamp updated_at
+    varchar updated_by
+  }

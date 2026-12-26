@@ -111,6 +111,37 @@ Sohbet kanalları: `general` (herkes), `shift` (Mali Müşavir hariç), `kitchen
 
 ## 5. Veri modeli ve muhasebe eşlemesi
 
+### ER şeması
+
+28 tablo, 386 kolon, 54 indeks, 9 tekil kısıt. Görseller `docs/db/` altındadır; ayrıntılı diyagramların Mermaid kaynakları (`*.mmd`) GitHub'da doğrudan da görüntülenebilir.
+
+![Genel şema](docs/db/db-genel.png)
+
+| Alan | Tablolar | Diyagram |
+| :--- | :--- | :--- |
+| Satış, masa ve adisyon | `dining_tables`, `table_checks`, `check_items`, `check_payments`, `fiscal_documents`, `approval_requests`, `sales_records` | [db-satis.png](docs/db/db-satis.png) · [satis.mmd](docs/db/satis.mmd) |
+| Reçete ve stok | `recipes`, `recipe_ingredients`, `inventory_items`, `stock_transactions`, `suppliers` | [db-stok.png](docs/db/db-stok.png) · [stok.mmd](docs/db/stok.mmd) |
+| Muhasebe ve kasa | `expenses`, `expense_payments`, `accounting_periods`, `cash_closings`, `business_profile` | [db-muhasebe.png](docs/db/db-muhasebe.png) · [muhasebe.mmd](docs/db/muhasebe.mmd) |
+| Kullanıcı ve güvenlik | `users`, `refresh_tokens`, `device_tokens`, `audit_logs`, `idempotency_records` | [db-kullanici.png](docs/db/db-kullanici.png) · [kullanici.mmd](docs/db/kullanici.mmd) |
+| Bildirim, sohbet, yazdırma | `notifications`, `notification_reads`, `chat_messages`, `chat_read_states`, `printers`, `print_jobs` | [db-kullanici.png](docs/db/db-kullanici.png) |
+
+**Tasarım kararları**
+- Reçete-malzeme ve stok hareketi JPA ilişkisidir (`@ManyToOne`); işlem tabloları ebeveyne kimlik alanıyla (`check_id`, `table_id`, `expense_id`) bağlanır: listeler birleştirme yapmadan sayfalanır, tablolar birbirini zincirleme etkilemez.
+- Adisyon kalemi ve satış satırı ürün adı, fiyat, maliyet ve KDV'yi o anki değeriyle saklar (snapshot); geçmiş raporlar fiyat değişiminden etkilenmez.
+- Stok yalnızca `stock_transactions` hareketleriyle değişir (`balance_after` saklanır); iptal ters kayıttır.
+- Denetim izi, stok hareketi ve bildirim çok biçimli referans kullanır (`entity_type`+`entity_id`, `reference_type`+`reference_id`); çiftler indekslidir.
+- `users`, `expenses`, `inventory_items`, `recipes` ortak `BaseAuditableEntity` alanlarını (oluşturan / değiştiren / zaman, `is_deleted`) alır; silme yumuşaktır.
+- `approval_requests` iyimser kilitlidir (`@Version`); kritik POST'lar `idempotency_records` ile tekrar işlenmez. Tutarlar `decimal` (`BigDecimal`).
+
+**Şemayı yeniden üretmek** (entity değişince):
+```bash
+python scripts/db-schema/gen_er.py backend/src/main/java/com/gastrosync/model docs/db   # schema.json + *.mmd
+python scripts/db-schema/overview_svg.py docs/db                                         # db-genel.svg
+node scripts/db-schema/render_mmd.js docs/db docs/db satis stok muhasebe kullanici       # PNG (puppeteer-core + Edge)
+```
+
+### Muhasebe eşlemesi
+
 - **Gider (`expenses`)**: `amount` KDV dahil brüt tutardır; `vatAmount`, `netAmount`, `remainingAmount` türetilir. Ödemeler `expense_payments` tablosundadır. Hammadde alımında `inventoryItemId`, `purchaseQuantity`, `deliveredQuantity` tutulur.
 - **Satış (`sales_records`)**: fiyat, KDV ve porsiyon maliyeti satış anında dondurulur. İptal `status=VOIDED` + `SALE_REVERSAL` stok hareketiyle yapılır.
 - **Stok hareketi tipleri**: `INBOUND`, `OUTBOUND_SALE`, `SALE_REVERSAL`, `WASTE`, `ADJUSTMENT` (işaretli miktar). Her harekette işlem sonrası bakiye saklanır.

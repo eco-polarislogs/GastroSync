@@ -89,6 +89,20 @@ Görüntüler 26 Aralık 2026'da canlı demo sunucusundan, her rolle giriş yap�
 
 > Ekran görüntüleri demo veritabanından alınmıştır.
 
+## Veritabanı şeması
+
+PostgreSQL üzerinde **28 tablo, 386 kolon, 54 indeks, 9 tekil kısıt**. Tablolar beş iş alanına ayrılır; çizgiler bire-çok ilişkileri gösterir. Şemalar `backend/.../model` entity sınıflarından otomatik üretilir (`scripts/db-schema/`).
+
+![Veritabanı genel şeması](docs/db/db-genel.png)
+
+| Satış, masa ve adisyon | Reçete ve stok |
+| :---: | :---: |
+| ![Satış](docs/db/db-satis.png) | ![Stok](docs/db/db-stok.png) |
+| **Muhasebe ve kasa** | **Kullanıcı, güvenlik, bildirim, sohbet** |
+| ![Muhasebe](docs/db/db-muhasebe.png) | ![Kullanıcı](docs/db/db-kullanici.png) |
+
+Tasarım kararları ve tablo açıklamaları: [WIKI › Veri modeli](WIKI.md#5-veri-modeli-ve-muhasebe-eşlemesi).
+
 | Katman | Teknoloji |
 | :--- | :--- |
 | Web paneli | React 19 + Vite 6, TanStack Query, Zustand |

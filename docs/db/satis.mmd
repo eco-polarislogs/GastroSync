@@ -1,0 +1,111 @@
+erDiagram
+  DiningTable ||--o{ TableCheck : "masada açılır"
+  TableCheck ||--o{ CheckItem : "kalemleri"
+  TableCheck ||--o{ CheckPayment : "ödemeleri"
+  TableCheck ||--o{ FiscalDocument : "mali belgesi"
+  TableCheck |o--o{ ApprovalRequest : "iptal-ikram-indirim talebi"
+  Recipe ||--o{ CheckItem : "sipariş edilen ürün"
+  Recipe ||--o{ SalesRecord : "satılan ürün"
+  Printer ||--o{ PrintJob : "yazdırma işleri"
+  DiningTable {
+    bigint id PK
+    int number
+    varchar area
+    int capacity
+  }
+  TableCheck {
+    bigint id PK
+    varchar check_no
+    bigint table_id FK
+    varchar status
+    int guest_count
+    decimal total_amount
+    decimal vat_amount
+    varchar payment_method
+    varchar opened_by
+    timestamp opened_at
+    timestamp closed_at
+    decimal discount_amount
+    decimal comp_amount
+  }
+  CheckItem {
+    bigint id PK
+    bigint check_id FK
+    bigint recipe_id FK
+    varchar product_name
+    int quantity
+    decimal unit_price
+    decimal line_total
+    varchar status
+    boolean comp
+  }
+  CheckPayment {
+    bigint id PK
+    bigint check_id FK
+    varchar check_no
+    varchar method
+    decimal amount
+    timestamp paid_at
+    boolean voided
+  }
+  FiscalDocument {
+    bigint id PK
+    bigint check_id FK
+    varchar check_no
+    varchar type
+    varchar status
+    varchar document_no
+    decimal total
+  }
+  ApprovalRequest {
+    bigint id PK
+    varchar type
+    varchar status
+    bigint check_id FK
+    varchar summary
+    decimal amount
+    decimal quantity
+    varchar reason
+    varchar requested_by
+    varchar decided_by
+  }
+  SalesRecord {
+    bigint id PK
+    varchar order_no
+    varchar product_name
+    int quantity
+    decimal unit_price
+    decimal total_price
+    varchar payment_method
+    timestamp sold_at
+    bigint recipe_id FK
+    decimal unit_cost
+    decimal total_cost
+    decimal vat_rate
+    decimal vat_amount
+    varchar status
+    decimal discount_amount
+    boolean comp
+  }
+  Recipe {
+    bigint id PK
+    varchar name
+    decimal sale_price
+    decimal vat_rate
+    boolean price_approved
+  }
+  Printer {
+    bigint id PK
+    varchar name
+    varchar station
+    varchar connection
+  }
+  PrintJob {
+    bigint id PK
+    bigint printer_id FK
+    varchar connection
+    varchar type
+    varchar title
+    varchar status
+    int attempts
+  }

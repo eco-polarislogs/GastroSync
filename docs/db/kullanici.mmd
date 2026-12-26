@@ -1,0 +1,107 @@
+erDiagram
+  AppUser ||--o{ RefreshToken : "oturumları"
+  AppUser ||--o{ DeviceToken : "cihazları (push)"
+  AppUser ||--o{ NotificationRead : "okuduğu bildirimler"
+  AppUser ||--o{ ChatReadState : "sohbet okunma durumu"
+  Notification ||--o{ NotificationRead : "okunma kayıtları"
+  ChatMessage ||--o{ ChatReadState : "son okunan mesaj"
+  AppUser {
+    bigint id PK
+    varchar username UK
+    varchar password
+    varchar name
+    varchar role
+    varchar email
+    boolean is_active
+    boolean must_change_password
+    timestamp password_changed_at
+    timestamp last_login_at
+    timestamp sessions_revoked_at
+    timestamp created_at
+    boolean is_deleted
+  }
+  RefreshToken {
+    bigint id PK
+    varchar token_hash
+    varchar username
+    bigint user_id FK
+    varchar family_id
+    timestamp family_started_at
+    timestamp created_at
+    timestamp expires_at
+    timestamp revoked_at
+    varchar revoke_reason
+    varchar device
+    varchar ip
+  }
+  DeviceToken {
+    bigint id PK
+    varchar token
+    varchar username
+    varchar platform
+    timestamp created_at
+    timestamp last_seen_at
+  }
+  AuditLog {
+    bigint id PK
+    timestamp timestamp
+    varchar actor
+    varchar actor_role
+    varchar action
+    varchar entity_type
+    bigint entity_id
+    varchar from_status
+    varchar to_status
+    varchar detail
+    varchar ip_address
+  }
+  IdempotencyRecord {
+    bigint id PK
+    varchar idem_key
+    varchar username
+    varchar method
+    varchar path
+    int status
+    varchar content_type
+    varchar body
+    timestamp created_at
+  }
+  Notification {
+    bigint id PK
+    varchar title
+    varchar message
+    varchar target_role
+    varchar sender_name
+    varchar type
+    bigint related_entity_id
+    varchar action_type
+    varchar route
+    varchar severity
+    boolean is_read
+    timestamp created_at
+  }
+  NotificationRead {
+    bigint id PK
+    bigint notification_id FK
+    varchar username
+    timestamp read_at
+  }
+  ChatMessage {
+    bigint id PK
+    varchar channel_id
+    varchar sender
+    varchar role
+    varchar text
+    varchar time
+    varchar avatar
+    varchar priority
+    timestamp created_at
+    varchar sender_username
+  }
+  ChatReadState {
+    bigint id PK
+    varchar username
+    varchar channel_id
+    bigint last_read_message_id FK
+    timestamp updated_at
+  }

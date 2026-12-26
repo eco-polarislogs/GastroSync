@@ -1,0 +1,67 @@
+erDiagram
+  Recipe ||--o{ RecipeIngredient : "malzemeleri"
+  InventoryItem ||--o{ RecipeIngredient : "kullanılan stok"
+  InventoryItem ||--o{ StockTransaction : "stok hareketleri"
+  InventoryItem |o--o{ Expense : "tedarik - alış faturası"
+  InventoryItem {
+    bigint id PK
+    varchar name
+    varchar category
+    decimal current_stock
+    decimal min_stock
+    varchar unit
+    decimal unit_cost
+    varchar supplier
+    varchar barcode
+  }
+  RecipeIngredient {
+    bigint id PK
+    bigint recipe_id FK
+    bigint inventory_item_id FK
+    decimal amount
+    varchar unit
+  }
+  Recipe {
+    bigint id PK
+    varchar name
+    varchar category
+    decimal sale_price
+    int portions
+    decimal vat_rate
+    boolean price_approved
+  }
+  StockTransaction {
+    bigint id PK
+    bigint item_id FK
+    varchar type
+    decimal quantity
+    decimal unit_cost
+    decimal total_amount
+    varchar reason
+    varchar recorded_by
+    timestamp timestamp
+    varchar reference_type
+    bigint reference_id
+    varchar document_no
+    decimal balance_after
+  }
+  Supplier {
+    bigint id PK
+    varchar name UK
+    varchar contact_person
+    varchar phone
+    varchar tax_number
+    int payment_term_days
+  }
+  Expense {
+    bigint id PK
+    varchar title
+    varchar category
+    decimal amount
+    varchar recorded_by
+    varchar status
+    decimal vat_rate
+    bigint inventory_item_id FK
+    decimal purchase_quantity
+    decimal delivered_quantity
+  }
