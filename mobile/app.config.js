@@ -11,5 +11,13 @@ module.exports = ({ config }) => {
   plugins.push(['expo-build-properties', { android: { usesCleartextTraffic: localDemo } }]);
   // Google Play yükleme anahtarıyla release imzası (anahtar yolu ortam değişkeninden okunur)
   plugins.push('./plugins/withReleaseSigning');
-  return { ...config, plugins };
+
+  // GASTROSYNC_SELF_UPDATE=1: doğrudan dağıtılan APK uygulama içinden kendini güncelleyebilsin diye
+  // "paket yükleme isteği" izni eklenir. Google Play (AAB) derlemesinde tanımlanmaz; Play bu izne
+  // yalnızca uygulama mağazası türü uygulamalarda izin verir.
+  const android = { ...config.android };
+  if (process.env.GASTROSYNC_SELF_UPDATE === '1') {
+    android.permissions = [...(android.permissions || []), 'android.permission.REQUEST_INSTALL_PACKAGES'];
+  }
+  return { ...config, android, plugins };
 };

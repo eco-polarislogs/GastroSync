@@ -85,17 +85,37 @@ jobs:
           echo "GASTROSYNC_UPLOAD_KEYSTORE=$RUNNER_TEMP/signing/upload.jks" >> "$GITHUB_ENV"
           echo "GASTROSYNC_UPLOAD_PROPERTIES=$RUNNER_TEMP/signing/key.properties" >> "$GITHUB_ENV"
 
+      # APK: uygulama içi güncelleme açık (REQUEST_INSTALL_PACKAGES izni + EXPO_PUBLIC_SELF_UPDATE=1)
       - name: Android projesini uret (expo prebuild)
+        env:
+          GASTROSYNC_SELF_UPDATE: "1"
         run: npx expo prebuild --platform android --clean --no-install
 
-      - name: Derle (APK + AAB)
+      - name: Derle (APK, kendini guncelleyen)
         working-directory: mobile/android
-        run: ./gradlew --no-daemon assembleRelease bundleRelease
+        env:
+          EXPO_PUBLIC_SELF_UPDATE: "1"
+        run: ./gradlew --no-daemon assembleRelease
 
-      - name: Ciktilari adlandir
+      - name: APK'yi ayir
         run: |
           mkdir -p out
           cp android/app/build/outputs/apk/release/app-release.apk out/GastroSync.apk
+
+      # AAB (Google Play): güncelleme izni ve kodu olmadan. Kütüphane derlemeleri tekrar kullanılır,
+      # yalnızca uygulama modülü (JS paketi + manifest) baştan derlenir.
+      - name: Derle (AAB, Play icin izinsiz)
+        working-directory: mobile/android
+        run: |
+          sed -i '/android.permission.REQUEST_INSTALL_PACKAGES/d' app/src/main/AndroidManifest.xml
+          rm -rf app/build "${TMPDIR:-/tmp}"/metro-* "${TMPDIR:-/tmp}"/haste-map-*
+          ./gradlew --no-daemon bundleRelease
+          if grep -rl "REQUEST_INSTALL_PACKAGES" app/build/intermediates/merged_manifests 2>/dev/null | grep -q .; then
+            echo "::error::AAB manifestinde REQUEST_INSTALL_PACKAGES kaldi"; exit 1
+          fi
+
+      - name: Ciktilari adlandir
+        run: |
           cp android/app/build/outputs/bundle/release/app-release.aab "out/GastroSync-${{ steps.ver.outputs.version }}-${{ steps.ver.outputs.code }}.aab"
           ls -la out
 

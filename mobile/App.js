@@ -12,6 +12,7 @@ import { SafeAreaProvider, SafeAreaView, useSafeAreaInsets } from 'react-native-
 import IOSApp from './src/ios/IOSApp';
 import AndroidApp from './src/android/AndroidApp';
 import MobileLogin from './src/components/MobileLogin';
+import UpdateBanner from './src/components/UpdateBanner';
 import { THEME } from './src/theme/tokens';
 
 import { apiLogout, apiRestoreSession } from './src/services/api';
@@ -60,6 +61,9 @@ function MainApp() {
   return (
     <View style={styles.root}>
       <StatusBar barStyle="light-content" backgroundColor={THEME.colors.headerBg} translucent={false} />
+
+      {/* Uygulama içi güncelleme bandı (yalnızca doğrudan dağıtılan APK) */}
+      <UpdateBanner />
 
       {/* Uygulama Ekranı */}
       <View style={styles.appContainer}>

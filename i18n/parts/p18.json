@@ -1,0 +1,13 @@
+{
+"Yeni sürüm hazır: {0}": ["New version ready: {0}", "Neue Version bereit: {0}", "إصدار جديد جاهز: {0}"],
+"Şu an {0} · {1}": ["Current {0} · {1}", "Aktuell {0} · {1}", "الحالي {0} · {1}"],
+"Güncelleme indiriliyor…": ["Downloading update…", "Update wird heruntergeladen…", "جارٍ تنزيل التحديث…"],
+"Güncelleme indirildi": ["Update downloaded", "Update heruntergeladen", "تم تنزيل التحديث"],
+"Kurulum ekranında \"Güncelle\"ye dokunun": ["Tap \"Update\" on the install screen", "Tippen Sie im Installationsbildschirm auf „Aktualisieren“", "اضغط على \"تحديث\" في شاشة التثبيت"],
+"Güncelleme tamamlanamadı": ["Update could not be completed", "Update konnte nicht abgeschlossen werden", "تعذر إكمال التحديث"],
+"İnternet bağlantısını kontrol edip tekrar deneyin": ["Check your internet connection and try again", "Prüfen Sie die Internetverbindung und versuchen Sie es erneut", "تحقق من اتصال الإنترنت وحاول مرة أخرى"],
+"Sonra": ["Later", "Später", "لاحقًا"],
+"Kur": ["Install", "Installieren", "تثبيت"],
+"Tekrar dene": ["Try again", "Erneut versuchen", "حاول مرة أخرى"],
+"Güncelle": ["Update", "Aktualisieren", "تحديث"]
+}
