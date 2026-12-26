@@ -1,0 +1,26 @@
+sequenceDiagram
+  autonumber
+  actor K as Kasiyer (web / mobil)
+  participant API as Arka-yüz API
+  participant DB as PostgreSQL
+  participant WS as WebSocket (STOMP)
+  actor S as Mutfak Şefi
+  actor M as Müdür
+  K->>API: POST /pos/tables/{id}/open (JWT)
+  API->>DB: table_checks kaydı (OPEN)
+  K->>API: POST /pos/checks/{id}/items
+  API->>DB: check_items (NEW) + fiyat ve ad anlık görüntüsü
+  API-->>WS: /topic/kitchen yayını
+  WS-->>S: Masa kartı mutfak ekranına düşer
+  S->>API: PUT /pos/checks/{id}/kitchen-status (PREPARING → READY)
+  API-->>WS: /topic/tables yayını
+  WS-->>K: "Masa hazır" etiketi
+  opt Hazırlanmış kalem iptali / ikram / indirim
+    K->>API: Gerekçeli talep
+    API->>DB: approval_requests (PENDING)
+    API-->>WS: Müdüre bildirim
+    M->>API: Onay / gerekçeli ret
+  end
+  K->>API: POST /pos/checks/{id}/payments (nakit / kart / kişi başı)
+  API->>DB: Tek işlemde: check_payments + sales_records + stok düşümü (stock_transactions) + yevmiye
+  API-->>K: Fiş görseli (Yazdır / PDF / PNG)

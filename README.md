@@ -89,6 +89,52 @@ Görüntüler 26 Aralık 2026'da canlı demo sunucusundan, her rolle giriş yap�
 
 > Ekran görüntüleri demo veritabanından alınmıştır.
 
+## Kimin için?
+
+Türkiye'deki **tek şubeli, 10–60 masalı bağımsız restoran, kafe ve bistrolar** için tasarlandı: işletme sahibi işin başında ama teknik bilgisi sınırlı, muhasebe dışarıdaki bir mali müşavire yaptırılıyor, personel kasa, mutfak ve depo arasında bölünmüş.
+
+| Kullanıcı | Cihaz | Sistemden aldığı |
+| :--- | :--- | :--- |
+| İşletme sahibi (Yönetici) | Telefon, dizüstü | Yönetim merkezi, kayıp önleme, personel ve denetim izi; her yerden canlı izleme |
+| İşletme müdürü | Telefon, tablet | Onaylar (iptal, ikram, indirim, harcama), food cost'a göre fiyat, uyarılar |
+| Kasiyer / garson | Tablet, telefon | Masa planı, sipariş, bölünmüş ödeme, yazıcısız fiş, kör kasa sayımı |
+| Mutfak şefi | Mutfak ekranı | Masa bazlı mutfak ekranı, reçete ve gramaj, fire |
+| Depo sorumlusu | Telefon (kamera) | Barkodla mal kabul, otomatik stok düşümü, sayım |
+| Muhasebe | Bilgisayar | Gider ve ödeme, kasa mutabakatı, KDV ön izleme, Excel |
+| Mali müşavir (SMMM) | Bilgisayar | Gönderilen belgeyi deftere işleme / gerekçeli ret, dönem kapama |
+
+## Diller, kütüphaneler ve servisler
+
+| Dil | Satır | Kullanım |
+| :--- | ---: | :--- |
+| Java 21 | ~22.400 | Arka-yüz (REST, güvenlik, iş kuralları) ve 83 entegrasyon testi |
+| JavaScript / JSX | ~32.900 | Web paneli (React) ve mobil uygulama (React Native) |
+| CSS | ~4.300 | Web tasarım sistemi |
+| YAML, Python, SQL/JPQL | — | CI/CD ve dağıtım planları, şema betikleri, repository sorguları |
+
+- **Arka-yüz:** Spring Boot 3.3 (Web, WebSocket/STOMP, Data JPA/Hibernate, Security, Validation, Actuator), PostgreSQL JDBC, JJWT 0.12.6, springdoc-openapi 2.6, MapStruct 1.6; test: JUnit 5, MockMvc, H2.
+- **Web:** React 19, React Router 6, TanStack React Query 5, Zustand 5, Axios, SheetJS (xlsx), html5-qrcode, react-hot-toast, react-icons; Vite 6.
+- **Mobil:** Expo SDK 58 / React Native 0.88 — expo-camera (barkod), expo-notifications, expo-print (PDF), expo-file-system + expo-intent-launcher (uygulama içi güncelleme), AsyncStorage, safe-area-context.
+- **Dış servisler:** Neon (PostgreSQL), Render (API), GitHub Pages (web), GitHub Actions (CI/CD), GitHub Releases + REST API (APK ve sürüm kontrolü), Expo Push / FCM (bildirim altyapısı), Google Fonts (Inter). İşletme verisi dışarıdan çekilmez; yalnızca kullanıcı girişi ve Excel içe aktarma ile oluşur.
+
+## Toplanan veriler ve gizlilik
+
+| Veri | Örnek | Koruma |
+| :--- | :--- | :--- |
+| Hesap | Ad soyad, kullanıcı adı, iş e-postası, rol | Şifre yalnızca BCrypt özeti |
+| Oturum / güvenlik | Yenileme token özeti, IP, cihaz, giriş zamanı | SHA-256 özeti, çalıntı token tespiti, denetim izi |
+| Cihaz | Push adresi | Rol / şifre değişince silinir |
+| İşletme | Ad, ünvan, VKN, vergi dairesi, adres (fiş için) | Yalnızca Yönetici değiştirir |
+| Operasyon | Adisyon, stok, gider, kasa | Denetim izi, 5 yıl yasal saklama (VUK) |
+
+Konum, rehber, mikrofon ve dosyalar toplanmaz; kamera görüntüsü kaydedilmez. Bağlantılar HTTPS/WSS. KVKK aydınlatma ve hesap silme sayfaları: `/privacy`, `/account-deletion`.
+
+## Tasarım
+
+Toast, Square ve Lightspeed panellerinin bilgi düzeni örnek alındı: üstte durum (göstergeler, "Şu an" şeridi), altta ayrıntı. Her rol yalnızca kendi ekranlarını görür; renkler anlam taşır (yeşil tamam, sarı bekliyor, kırmızı gecikme / sorun, mavi bilgi). Marka renkleri koyu yeşil `#07190E`, ana yeşil `#047857`, vurgu `#10B981`; web yazı tipi Inter. Web 375 px telefon genişliğinde taşmasız çalışır; 4 dil ve Arapçada sağdan sola düzen. Grafikler harici kütüphane olmadan SVG ile çizilir.
+
+**Sipariş akışı:** [docs/db/db-akis.png](docs/db/db-akis.png) — masa açma → mutfak → onay → tahsilat (tek transaction: ödeme + satış + stok düşümü + yevmiye).
+
 ## Veritabanı şeması
 
 PostgreSQL üzerinde **28 tablo, 386 kolon, 54 indeks, 9 tekil kısıt**. Tablolar beş iş alanına ayrılır; çizgiler bire-çok ilişkileri gösterir. Şemalar `backend/.../model` entity sınıflarından otomatik üretilir (`scripts/db-schema/`).
