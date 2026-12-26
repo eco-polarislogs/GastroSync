@@ -38,37 +38,56 @@ Her şey GitHub'dan otomatik yürür: `main`'e gönderilen değişiklikte `backe
 | 📒 **Muhasebe ve mali müşavir aynı sistemde** | Gider → müdür onayı → ödeme → faturalandırma → müşavir defteri. Kesinleşen kayıt kilitlenir, dönem kapatılır, her adım denetim izine yazılır. |
 | 🔔 **Doğru kişiye doğru bildirim** | Bildirimler role göre hem uygulama içi bildirim merkezine hem telefonun bildirim çubuğuna gelir; dokununca ilgili ekran açılır. |
 | 🌍 **Çok dilli, sağdan sola destekli** | Arayüz tek dokunuşla TR / EN / DE / AR arasında değişir; kullanıcının yazdığı ürün, not ve gerekçeler olduğu gibi kalır. |
+| 📊 **Yönetim merkezi** | Dönem karşılaştırmalı ciro, brüt kâr, food cost, ortalama adisyon, yoğun saatler, personel ve masa performansı, kayıp önleme (indirim / ikram / iptal); canlı doluluk ve mutfak kuyruğu. 8 sekmeli Excel ve PDF rapor. |
+| 👨‍🍳 **Masa bazlı mutfak** | Bir masanın bütün siparişi tek kartta; masa birlikte hazırlanır ve servis edilir, geciken masalar kırmızı yanar. |
+| 🧾 **Yazıcısız fiş** | Fiş yazıcısı olmasa da fiş / adisyon görseli ekranda oluşur; yazdırılır, PDF kaydedilir ya da resim olarak paylaşılır. |
+| ✳️ **Zorunlu alanlar** | Personel, işletme bilgileri, gider ve stok formlarında eksik bilgiyle kayıt yapılamaz; kontrol hem ekranda hem sunucuda. |
+| 📲 **Kablosuz güncelleme** | Android uygulaması yeni sürümü GitHub Releases'ten kendisi bulur, indirir ve kurar; USB ya da mağaza gerekmez. |
 | 🔐 **Kurumsal güvenlik** | JWT + dönen yenileme token'ı, kaba kuvvet koruması, yetkisiz her denemenin kaydı ve yöneticiye anlık uyarı. |
 
 ## Ekranlar
 
+Görüntüler 26 Aralık 2026'da canlı demo sunucusundan, her rolle giriş yapılarak alınmıştır.
+
 ### Web paneli
 
-| Finansal özet (İşletme Müdürü) | Giriş ve demo hesapları |
+| Yönetim merkezi (Müdür / Yönetici) | Kırılımlar, en çok satanlar, personel |
 | :---: | :---: |
-| ![Finansal özet](docs/screenshots/web-dashboard.png) | ![Giriş](docs/screenshots/web-login.png) |
-| **Masalar & Kasa (Kasiyer)** | **Muhasebe** |
-| ![Masalar ve kasa](docs/screenshots/web-pos.png) | ![Muhasebe](docs/screenshots/web-accounting.png) |
-| **Onaylar** | **Reçete merkezi** |
-| ![Onaylar](docs/screenshots/web-approvals.png) | ![Reçeteler](docs/screenshots/web-recipes.png) |
-| **Stok yönetimi** | **Satış analizi** |
-| ![Stok](docs/screenshots/web-inventory.png) | ![Satışlar](docs/screenshots/web-sales.png) |
-| **Mutfak ekranı (Şef)** | **Depo terminali** |
-| ![Mutfak](docs/screenshots/web-kitchen.png) | ![Depo](docs/screenshots/web-warehouse.png) |
-| **Personel ve roller (Yönetici)** | **Denetim izi** |
-| ![Personel](docs/screenshots/web-users.png) | ![Denetim izi](docs/screenshots/web-audit.png) |
-| **Müşavir defteri (SMMM)** | **Aynı panel İngilizce** |
-| ![Müşavir defteri](docs/screenshots/web-advisor.png) | ![English](docs/screenshots/web-dashboard-en.png) |
+| ![Yönetim merkezi](docs/screenshots/web-dashboard.png) | ![Kırılımlar](docs/screenshots/web-dashboard-2.png) |
+| **Kayıp önleme ve masa performansı** | **Aynı panel İngilizce** |
+| ![Kayıp önleme](docs/screenshots/web-dashboard-3.png) | ![English](docs/screenshots/web-dashboard-en.png) |
+| **Masalar & Kasa (Kasiyer)** | **Yazıcısız fiş / adisyon görseli** |
+| ![Masalar ve kasa](docs/screenshots/web-pos.png) | ![Fiş görseli](docs/screenshots/web-receipt.png) |
+| **Masa bazlı mutfak ekranı (Şef)** | **Onaylar (Müdür)** |
+| ![Mutfak](docs/screenshots/web-kitchen.png) | ![Onaylar](docs/screenshots/web-approvals.png) |
+| **Reçete merkezi** | **Menü & maliyet** |
+| ![Reçeteler](docs/screenshots/web-recipes.png) | ![Menü ve maliyet](docs/screenshots/web-pricing.png) |
+| **Satış analizi** | **Stok yönetimi** |
+| ![Satışlar](docs/screenshots/web-sales.png) | ![Stok](docs/screenshots/web-inventory.png) |
+| **Depo terminali** | **Muhasebe** |
+| ![Depo](docs/screenshots/web-warehouse.png) | ![Muhasebe](docs/screenshots/web-accounting.png) |
+| **Müşavir defteri (SMMM)** | **Personel ve roller (Yönetici)** |
+| ![Müşavir defteri](docs/screenshots/web-advisor.png) | ![Personel](docs/screenshots/web-users.png) |
+| **Zorunlu alan kontrolü** | **Kurulum sihirbazı** |
+| ![Zorunlu alanlar](docs/screenshots/web-users-required.png) | ![Kurulum](docs/screenshots/web-setup.png) |
+| **Denetim izi** | **Giriş** |
+| ![Denetim izi](docs/screenshots/web-audit.png) | ![Giriş](docs/screenshots/web-login.png) |
 
 ### Android uygulaması
 
-| Giriş | Özet | Onaylar | Masalar |
+| Giriş | Yönetim merkezi | Grafikler | Onaylar |
 | :---: | :---: | :---: | :---: |
-| <img src="docs/screenshots/mobile-login.png" width="200"> | <img src="docs/screenshots/mobile-home.png" width="200"> | <img src="docs/screenshots/mobile-approvals.png" width="200"> | <img src="docs/screenshots/mobile-tables.png" width="200"> |
-| **Mutfak + menü** | **Özet (English)** | **Kritik stok (English)** | |
-| <img src="docs/screenshots/mobile-more.png" width="200"> | <img src="docs/screenshots/mobile-home-en.png" width="200"> | <img src="docs/screenshots/mobile-stock-en.png" width="200"> | |
+| <img src="docs/screenshots/mobile-login.png" width="190"> | <img src="docs/screenshots/mobile-dashboard.png" width="190"> | <img src="docs/screenshots/mobile-dashboard-charts.png" width="190"> | <img src="docs/screenshots/mobile-approvals.png" width="190"> |
+| **Masalar (Kasiyer)** | **Adisyon** | **Fiş görseli** | **Kişi başı ödeme** |
+| <img src="docs/screenshots/mobile-tables.png" width="190"> | <img src="docs/screenshots/mobile-check.png" width="190"> | <img src="docs/screenshots/mobile-receipt.png" width="190"> | <img src="docs/screenshots/mobile-split-payment.png" width="190"> |
+| **Kör kasa sayımı** | **Masa bazlı mutfak (Şef)** | **Reçete ve maliyet** | **Depo** |
+| <img src="docs/screenshots/mobile-cash-count.png" width="190"> | <img src="docs/screenshots/mobile-kitchen.png" width="190"> | <img src="docs/screenshots/mobile-recipe.png" width="190"> | <img src="docs/screenshots/mobile-warehouse.png" width="190"> |
+| **Muhasebe** | **Müşavir defteri** | **Personel (Yönetici)** | **Zorunlu alan uyarısı** |
+| <img src="docs/screenshots/mobile-accounting.png" width="190"> | <img src="docs/screenshots/mobile-advisor.png" width="190"> | <img src="docs/screenshots/mobile-users.png" width="190"> | <img src="docs/screenshots/mobile-required.png" width="190"> |
+| **Uygulama içi güncelleme** | **Arapça (sağdan sola)** | | |
+| <img src="docs/screenshots/mobile-update.png" width="190"> | <img src="docs/screenshots/mobile-arabic.png" width="190"> | | |
 
-> Ekran görüntüleri demo veritabanından alınmıştır. Mobil görüntülerde sağ üstteki gri dişli düğmesi Expo geliştirme menüsüdür; mağaza sürümünde görünmez.
+> Ekran görüntüleri demo veritabanından alınmıştır.
 
 | Katman | Teknoloji |
 | :--- | :--- |
@@ -217,6 +236,8 @@ Mağaza / canlı derlemede `EXPO_PUBLIC_API_URL=https://panel.restoraniniz.com/a
 3. İç test APK: `npx eas-cli@latest build -p android --profile preview` · Mağaza paketi (AAB, Android 16 / API 36 hedefi Expo SDK 58 ile gelir): `npx eas-cli@latest build -p android --profile production` · Gönderim: `npx eas-cli@latest submit -p android --profile production` (önce iç test kanalı).
 4. Play Console: uygulama erişimi için test hesabı verin (demo kapalıyken Yöneticinin açtığı bir hesap), Veri Güvenliği formunda kamera (yalnızca cihazda barkod), hesap bilgileri ve cihaz kimliği (push) beyan edin; gizlilik ve hesap silme bağlantısı olarak `/privacy` ve `/account-deletion` adreslerini girin.
 
+**Uygulama içi güncelleme (APK):** GitHub Actions'ın ürettiği APK (`GASTROSYNC_SELF_UPDATE=1`, `EXPO_PUBLIC_SELF_UPDATE=1`) açılışta ve ön plana dönüşte (en fazla 15 dakikada bir) `releases/latest` etiketini (`mobil-v<sürüm>-<versionCode>`) okur; cihazdakinden yeni ise üstte bant gösterir, APK'yı indirip Android kurulum ekranını açar. Yeni sürüm çıkarmak için `mobile/app.json` → `version` ve `android.versionCode` artırılıp push edilir. Play'e giden AAB `REQUEST_INSTALL_PACKAGES` izni olmadan ayrı paketlenir (Play politikası); Play sürümü güncellemeyi mağazadan alır.
+
 **Canlıya çıkmadan telefonda kullanma (demo APK):** Uygulama `GASTROSYNC_LOCAL_DEMO=1` ile derlenip telefona kurulabilir; bilgisayardaki backend'e aynı Wi-Fi üzerinden bağlanır. Giriş ekranının altındaki **Sunucu** kutusundan adres değiştirilebilir (`192.168.1.36`, `192.168.1.36:8080` veya `https://panel.restoraniniz.com`); "Kaydet ve Dene" bağlantıyı test eder, adres cihazda saklanır. Kendi sunucusunu barındıran restoranlar da aynı ayarı kullanır.
 
 Windows'ta yerel (`gradlew assembleRelease`) derleme, React Native'in uzun C++ yolları nedeniyle 260 karakter sınırına takılabilir; EAS bulut derlemesi önerilir, yerel derleme için [WIKI › Sorun giderme](WIKI.md#8-sorun-giderme).
@@ -231,7 +252,7 @@ Windows'ta yerel (`gradlew assembleRelease`) derleme, React Native'in uzun C++ y
 
 | Komut | Kapsam |
 | :--- | :--- |
-| `cd backend && mvn test` | 67 entegrasyon testi (onay zinciri, oturum yenileme / tekrar kullanım tespiti / tüm cihazlardan çıkış ve rol bazlı telefon bildirimi dahil), izole H2 veritabanında (gerçek veriye dokunmaz): yetki matrisi (hiçbir rolün birbirini denetleyen iki adıma sahip olmaması), hiçbir rolün başka rolün işini yapamaması, yöneticinin kaydettiği personelin verilen rol ve bilgilerle girişi, kasiyer → muhasebe kasa mutabakatı, şef → müdür fiyat onayı, masa/mutfak ayrımı, oturum güvenliği, belge düzeni, dönem kilidi, ağırlıklı ortalama maliyet, atomik satış, iptal ters kaydı, eşzamanlılık, yevmiye dengesi, sayfalı ve sıralı listeler, sohbet okunma senkronu |
+| `cd backend && mvn test` | 83 entegrasyon testi (zorunlu alan reddi, yönetim panosu, bölünmüş ödeme ve fiş görseli dahil; onay zinciri, oturum yenileme / tekrar kullanım tespiti / tüm cihazlardan çıkış ve rol bazlı telefon bildirimi dahil), izole H2 veritabanında (gerçek veriye dokunmaz): yetki matrisi (hiçbir rolün birbirini denetleyen iki adıma sahip olmaması), hiçbir rolün başka rolün işini yapamaması, yöneticinin kaydettiği personelin verilen rol ve bilgilerle girişi, kasiyer → muhasebe kasa mutabakatı, şef → müdür fiyat onayı, masa/mutfak ayrımı, oturum güvenliği, belge düzeni, dönem kilidi, ağırlıklı ortalama maliyet, atomik satış, iptal ters kaydı, eşzamanlılık, yevmiye dengesi, sayfalı ve sıralı listeler, sohbet okunma senkronu |
 | `npm run smoke -- <adres>` | Çalışan sisteme karşı salt okunur duman testi (sağlık, giriş, yetki matrisi, WebSocket yetkileri, yevmiye dengesi) |
 | `npm run smoke -- <adres> --write` | Demo/test ortamında uçtan uca iş akışı (canlıda kullanmayın) |
 | `npm run seed:advisor -- [adres]` | Demo ortamında Mali Müşavir incelemesine 10 belge gönderir (muhasebe kaydı → müdür onayı → ödeme → müşavire gönderim, gerçek API akışıyla). 3'ü bilerek sorunludur, ret pratiği içindir. Aynı ay tekrar çalıştırılırsa mevcut belgeleri atlar |

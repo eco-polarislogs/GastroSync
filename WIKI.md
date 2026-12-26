@@ -37,18 +37,28 @@ backend/src/main/java/com/gastrosync
               AppRoles (kanal ve WebSocket politikası), JWT, TokenAuthenticationService, LoginAttemptService
   service/    ExpenseService (durum makinesi), InventoryService, SalesService, RecipeService,
               ReportService (K/Z, KDV, yevmiye, Z raporu), AccountingPeriodService, AuditService,
-              NotificationService, SecurityAlertService, ChatService
+              NotificationService, SecurityAlertService, ChatService,
+              DashboardService (yönetim panosu: dönem + önceki dönem, trend, kırılımlar, kayıp önleme, canlı durum),
+              print/PrintService (fiş / adisyon metni ve yazıcısız fiş görseli)
   config/     WebSocketConfig, DataSeeder (demo / ilk yönetici), DatabaseSchemaInitializer (eski veri uyumu)
 src/                        Web arayüzü
   api/index.js              Tüm REST uçları (bileşenler URL üretmez)
   pages/accounting/         Muhasebe modülü (tablo, formlar, rapor panelleri, permissions.js)
   utils/routes.js           Ekran kimliği ↔ adres eşlemesi (hangi ekranın açılacağını sunucu belirler)
   pages/PosPage.jsx         Masalar & Kasa (Kasiyer), masa düzeni ve iptal onayı (Müdür)
-  pages/KitchenPage.jsx     Mutfak ekranı (Şef)
+  pages/KitchenPage.jsx     Mutfak ekranı (Şef) — masa bazlı kartlar
+  pages/dashboard/CommandCenter.jsx  Yönetim merkezi (dönem seçici, canlı şerit, KPI, grafik, Excel/PDF)
+  components/charts.jsx     Hafif SVG grafikler (harici kütüphane yok)
+  components/ReceiptPreview.jsx, utils/receipt.js   Yazıcısız fiş görseli (Yazdır / PDF / PNG)
+  utils/validation.js       Ortak zorunlu alan / biçim kontrolleri (e-posta, telefon, VKN/TCKN)
 mobile/src
   shared/GastroSyncWorkspace.js   iOS + Android ortak uygulama (ekranlar ve düğmeler sunucu izinlerinden)
   screens/                        Masalar & Kasa, Mutfak, Kasa mutabakatı / kasa raporu
   services/api.js                 Mobil API katmanı (sunucu sonucu doğrulanır)
+  screens/CommandCenterScreen.js  Mobil yönetim merkezi (expo-print ile PDF rapor)
+  components/ReceiptPreview.js    Mobil fiş görseli (yazdır / paylaş)
+  services/selfUpdate.js, components/UpdateBanner.js   Uygulama içi güncelleme (GitHub Releases)
+  services/toastBus.js, components/SafeModal.js        Uyarıların açık pencerenin üstünde de görünmesi
 scripts/smoke-test.mjs      Canlı ortam duman testi
 ```
 
@@ -60,9 +70,11 @@ Tüm yanıtlar `{ success, message, data, timestamp }` biçimindedir. Hata kodla
 | :--- | :--- |
 | Kimlik | `POST /api/auth/login` (kullanıcı adı veya e-posta), `GET /api/auth/me` (yanıtta `screens`, `permissions`, `roleLabel`), `POST /api/auth/change-password`, `GET /api/auth/demo-accounts` (herkese açık; demo modu kapalıyken boş liste), `GET /api/auth/roles` (rol kataloğu: görev tanımı, ekranlar, izinler — Yönetici) |
 | Kullanıcı | `GET/POST /api/users` (`requirePasswordChange?` varsayılan `false`), `GET /api/users/search?q&role&status&sort&page&size`, `PUT /api/users/{id}` (`name`, `email`), `PUT /api/users/{id}/role`, `PUT /api/users/{id}/status`, `POST /api/users/{id}/reset-password`, `DELETE /api/users/{id}` |
-| Masa & adisyon | `GET/POST /api/pos/tables`, `PUT /api/pos/tables/{id}` (Müdür), `GET /api/pos/menu` (fiyatı onaylı reçeteler), `POST /api/pos/tables/{id}/open`, `GET /api/pos/checks/{id}`, `POST /api/pos/checks/{id}/items`, `PUT /api/pos/items/{id}/status` (`PREPARING`/`READY` Şef, `SERVED` Kasiyer), `PUT /api/pos/items/{id}/cancel`, `PUT /api/pos/checks/{id}/transfer`, `POST /api/pos/checks/{id}/pay`, `PUT /api/pos/checks/{id}/cancel`, `GET /api/pos/kitchen`, `GET /api/pos/summary`, `GET /api/pos/checks?date&status&page&size` |
+| Masa & adisyon | `GET/POST /api/pos/tables`, `PUT /api/pos/tables/{id}` (Müdür), `GET /api/pos/menu` (fiyatı onaylı reçeteler), `POST /api/pos/tables/{id}/open`, `GET /api/pos/checks/{id}`, `POST /api/pos/checks/{id}/items`, `PUT /api/pos/items/{id}/status` (`PREPARING`/`READY` Şef, `SERVED` Kasiyer), `PUT /api/pos/items/{id}/cancel`, `PUT /api/pos/checks/{id}/transfer`, `POST /api/pos/checks/{id}/pay`, `PUT /api/pos/checks/{id}/cancel`, `GET /api/pos/kitchen` (masa bazlı gruplanmış), `PUT /api/pos/checks/{id}/kitchen-status` (masanın siparişi topluca `PREPARING`/`READY`/`SERVED`; `itemIds?`), `GET /api/pos/summary`, `GET /api/pos/checks?date&status&page&size` |
 | Stok | `GET/POST /api/inventory`, `PUT/DELETE /api/inventory/{id}`, `POST /{id}/receive` (`quantity`, `unitCost?`, `documentNo?`, `expenseId?`), `POST /{id}/waste`, `POST /{id}/adjust` (`countedQuantity`, `reason`), `POST /{id}/purchase-request`, `GET /pending-deliveries`, `GET /valuation`, `GET /transactions/recent`, `GET /transactions?type&itemId&q&page&size` (sayfalı), `GET /{id}/transactions` |
 | Reçete | `GET/POST /api/recipes`, `PUT/DELETE /api/recipes/{id}` — yanıtta `portionCost`, `foodCostPercent`, `costComplete`; `PUT /{id}/price` (`salePrice`, `reason`; Yönetici/Müdür, gerekçeli ve bildirimli) |
+| Yönetim panosu | `GET /api/analytics/dashboard?from&to` (`DASHBOARD_VIEW`) — dönem KPI'ları ve önceki eşit dönem karşılaştırması, saatlik/günlük trend, yoğun saatler, kategori / ödeme / ürün / personel / masa kırılımları, kayıp önleme (indirim, ikram, iptal), canlı doluluk ve mutfak kuyruğu |
+| Fiş görseli | `GET /api/print/checks/{id}/preview?type=RECEIPT\|BILL` — yazıcı olmadan fiş / adisyon dökümü (işletme bilgileri Kurulum → İşletme bilgilerinden) |
 | Menü & Maliyet | `GET /api/analytics/menu-pricing?days=7..180` — menü sınıfı (`STAR`, `PLOWHORSE`, `PUZZLE`, `DOG`, `NO_DATA`), `suggestedPrice`, `breakEvenPrice` (yalnızca mali roller), `priceAction` (`LOSS`, `RAISE`, `WATCH`, `OK`), malzeme fiyat geçmişi (`lastPurchaseCost`, `changePercent`, `periodChangePercent`, `daysOfCover`) ve `alerts` |
 | Satış | `POST /api/sales/order` (`tableNo`, `paymentMethod`, `items[{recipeId, quantity}]`), `POST /api/sales` (tek kalem), `GET /api/sales?from&to&includeVoided`, `GET /search?from&to&includeVoided&q&method&page&size` (sayfalı), `GET /range-summary?from&to`, `GET /today`, `GET /summary`, `POST /{id}/void` |
 | Gider | `GET/POST /api/expenses`, `GET /search?period&tab&q&page&size` (sayfalı; `tab`: `pending`, `payable`, `submit` (müşavire gönderilecek), `rejected`, `ledger` (müşavir incelemesinde), `finalized`, `all`; `meta.counts` sekme sayılarını verir), `PUT /{id}`, `PUT /{id}/approve`, `POST /{id}/pay`, `PUT /{id}/submit` (`invoiceNumber?`, `counterparty?`, `note?` — muhasebe faturalandırıp müşavire gönderir), `PUT /{id}/finalize` (`note?` — Mali Müşavir veya Yönetici), `PUT /{id}/reject`, `DELETE /{id}`, `GET /{id}/history`, `GET /summary`, `GET /types` |
@@ -174,26 +186,28 @@ Piyasadaki restoran yönetim / maliyet yazılımlarında öne çıkan özellikle
 
 ## 9. Ekran haritası
 
-Rol → ekran → ekran görüntüsü. Görüntüler `docs/screenshots/` altındadır ve demo veritabanından alınmıştır (README'de galeri olarak gösterilir).
+Rol → ekran → ekran görüntüsü. Görüntüler `docs/screenshots/` altındadır ve 26.12.2026'da canlı demo sunucusundan alınmıştır (README'de galeri olarak gösterilir).
 
-| Rol (demo hesabı) | Web ekranı | Rota | Görüntü | Mobil karşılığı |
+| Rol (demo hesabı) | Web ekranı | Rota | Web görüntüsü | Mobil karşılığı |
 | :--- | :--- | :--- | :--- | :--- |
-| İşletme Müdürü (`manager`) | Finansal Özet | `/dashboard` | `web-dashboard.png`, `web-dashboard-en.png` | Özet — `mobile-home.png`, `mobile-home-en.png` |
+| İşletme Müdürü (`manager`) | Genel Bakış (yönetim merkezi) | `/dashboard` | `web-dashboard.png`, `web-dashboard-2.png`, `web-dashboard-3.png`, `web-dashboard-en.png` | Özet — `mobile-dashboard.png`, `mobile-dashboard-charts.png` |
 | İşletme Müdürü | Onaylar | `/approvals` | `web-approvals.png` | Onaylar — `mobile-approvals.png` |
-| İşletme Müdürü | Stok Yönetimi | `/inventory` | `web-inventory.png` | Daha › Stok — `mobile-stock-en.png` |
-| İşletme Müdürü | Reçete Merkezi | `/recipes` | `web-recipes.png` | Daha › Reçete |
-| İşletme Müdürü | Satış Analizi | `/sales` | `web-sales.png` | Daha › Satış — `mobile-more.png` |
-| İşletme Müdürü | Masalar (izleme) | `/pos` | — | Masalar — `mobile-tables.png` |
-| Yönetici (`admin`) | Personel | `/users` | `web-users.png` | Daha › Personel |
-| Yönetici | Denetim İzi | `/audit` | `web-audit.png` | Daha › Denetim |
-| Kasiyer (`cashier`) | Masalar & Kasa | `/pos` | `web-pos.png` | Masalar |
-| Mutfak Şefi (`chef`) | Mutfak Ekranı | `/kitchen` | `web-kitchen.png` | Mutfak |
-| Depo Sorumlusu (`warehouse`) | Depo Terminali | `/warehouse` | `web-warehouse.png` | Depo |
-| Muhasebe (`accountant`) | Muhasebe | `/accounting` | `web-accounting.png` | Muhasebe |
-| Mali Müşavir (`advisor`) | Müşavir Defteri | `/advisor-ledger` | `web-advisor.png` | Müşavir Defteri |
+| İşletme Müdürü | Satış Analizi | `/sales` | `web-sales.png` | Daha › Satış |
+| İşletme Müdürü | Stok Yönetimi | `/inventory` | `web-inventory.png` | Daha › Stok |
+| İşletme Müdürü | Menü & Maliyet | `/pricing` | `web-pricing.png` | — |
+| Yönetici (`admin`) | Personel | `/users` | `web-users.png`, `web-users-required.png` | Personel — `mobile-users.png`, `mobile-required.png` |
+| Yönetici | Kurulum Sihirbazı | `/setup` | `web-setup.png` | — |
+| Yönetici | Denetim İzi | `/audit` | `web-audit.png` | Denetim |
+| Kasiyer (`cashier`) | Masalar & Kasa | `/pos` | `web-pos.png`, `web-receipt.png` | Masalar — `mobile-tables.png`, `mobile-check.png`, `mobile-receipt.png`, `mobile-split-payment.png`, `mobile-cash-count.png` |
+| Mutfak Şefi (`chef`) | Mutfak Ekranı | `/kitchen` | `web-kitchen.png` | Mutfak — `mobile-kitchen.png` |
+| Mutfak Şefi | Reçete Merkezi | `/recipes` | `web-recipes.png` | Reçete — `mobile-recipe.png` |
+| Depo Sorumlusu (`warehouse`) | Depo Terminali | `/warehouse` | `web-warehouse.png` | Depo — `mobile-warehouse.png` |
+| Muhasebe (`accountant`) | Muhasebe | `/accounting` | `web-accounting.png`, `web-expense-required.png` | Muhasebe — `mobile-accounting.png` |
+| Mali Müşavir (`advisor`) | Müşavir Defteri | `/advisor-ledger` | `web-advisor.png` | Defter — `mobile-advisor.png` |
 | — | Giriş | `/login` | `web-login.png` | `mobile-login.png` |
+| — | — | — | — | Uygulama içi güncelleme — `mobile-update.png`; Arapça — `mobile-arabic.png` |
 
-Görüntüleri yenilemek için: backend `:8080`, web `:3000` çalışırken Edge/Chrome'u `--headless --remote-debugging-port` ile açıp her demo hesabıyla `/api/auth/login` sonrası ilgili rotaları 1440×900 çözünürlükte yakalayın; mobil görüntüler `adb exec-out screencap -p` ile alınır.
+Görüntüleri yenilemek için: web görüntüleri `puppeteer-core` + yüklü Edge ile canlı demo paneline (`https://eco-polarislogs.github.io/GastroSync/`) her demo hesabıyla ayrı tarayıcı bağlamında giriş yapılarak 1440×900 çözünürlükte alınır; mobil görüntüler `adb exec-out screencap -p` ile alınır ve durum çubuğu (üst 110 px) kırpılır.
 
 ---
 
@@ -265,7 +279,21 @@ GASTROSYNC_URL=https://gastrosync-web.onrender.com/api GASTROSYNC_USER=yazici GA
 ```
 Köprü hesabı yazdırma işlerini görebilen (Kasiyer gibi) bir personel hesabıdır. Yazıcı ekranında bağlantı türü "Köprü" seçilir.
 
-### Google Play paketi (imzalı AAB) — yerel derleme
+### Android sürümü (GitHub Actions) ve uygulama içi güncelleme
+
+`main`'e `mobile/` altında bir değişiklik gönderildiğinde `.github/workflows/android-release.yml` çalışır (~14 dk):
+
+1. `expo prebuild` `GASTROSYNC_SELF_UPDATE=1` ile yapılır (`app.config.js` APK'ya `REQUEST_INSTALL_PACKAGES` iznini ekler), `assembleRelease` `EXPO_PUBLIC_SELF_UPDATE=1` ile derlenir → **APK (kendini günceller)**.
+2. Manifestten izin silinir, uygulama modülü ve Metro önbelleği temizlenip `bundleRelease` derlenir → **Play AAB'si (izinsiz)**; birleşik manifestte izin kalırsa iş akışı hata verir.
+3. Çıktılar `mobil-v<version>-<versionCode>` etiketli GitHub Release'e konur ve "Latest" işaretlenir.
+
+Uygulama (`mobile/src/services/selfUpdate.js`) açılışta ve ön plana dönüşte (en fazla 15 dk'da bir) `api.github.com/repos/<repo>/releases/latest` adresini önbelleği atlayarak okur; etiket `versionCode`'u cihazdakinden büyükse `UpdateBanner` bandı çıkar → APK önbelleğe iner (boyut doğrulanır) → `expo-intent-launcher` ile Android kurulum ekranı açılır. İlk seferde Android "bu kaynaktan yüklemeye izin ver" ister; Play Protect taramayı önerebilir. Aynı imza anahtarı kullanıldığı için veriler ve oturum korunur.
+
+- Yeni sürüm: `mobile/app.json` → `version` ve `android.versionCode` artır, push et.
+- İş akışı dosyasını değiştiren bir committe Actions etiket açamaz (HTTP 403): push sonrası `gh release create mobil-v<v>-<code> --target <sha> --latest` ile sürüm kaydını elle aç; iş akışı dosyaları ona yükler.
+- Doğrulama: 26.12.2026'da Samsung telefonda 1.0.3 → 1.0.4 → 1.0.5 → 1.0.6 uygulama içinden güncellendi.
+
+### Google Play paketi (imzalı AAB) — yerel derleme (artık gerekmez; GitHub Actions kullanılır)
 
 Windows'ta React Native'in C++ derleme yolları 260 karakter sınırını aştığı için derleme kısa bir klasörde yapılır (`C:\gs`).
 Yükleme anahtarı masaüstündeki **GastroSync İmza Anahtarı** klasöründedir; `mobile/plugins/withReleaseSigning.js` imza bilgisini
