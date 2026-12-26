@@ -3636,8 +3636,8 @@ export default function GastroSyncWorkspace({ initialUser, onLogout }) {
               <Text style={styles.webModalLabel}>{t.passwordLabel || 'Başlangıç Şifresi'} *</Text>
               <TextInput
                 style={[styles.modalInput, { backgroundColor: '#f0fdf4', borderColor: '#86efac', color: '#065f46', fontWeight: '700' }]}
-                placeholder="123456"
-                placeholderTextColor="#059669"
+                placeholder="En az 8 karakter, harf ve rakam"
+                placeholderTextColor="#94a3b8"
                 value={newUser.password}
                 onChangeText={(tVal) => setNewUser({ ...newUser, password: tVal })}
                 secureTextEntry
