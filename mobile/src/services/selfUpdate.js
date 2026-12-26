@@ -27,7 +27,8 @@ const parseTag = (tag) => {
 /** Yeni sürüm varsa { version, code, url, size, notes } döner; yoksa null. */
 export async function checkForUpdate() {
   if (!SELF_UPDATE_ENABLED) return null;
-  const res = await fetch(LATEST_URL, { headers: { Accept: 'application/vnd.github+json' } });
+  // Zaman damgası: GitHub'ın ~60 sn'lik önbelleği yeni yayınlanan sürümü gizlemesin
+  const res = await fetch(`${LATEST_URL}?t=${Date.now()}`, { headers: { Accept: 'application/vnd.github+json', 'Cache-Control': 'no-cache' } });
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
   const rel = await res.json();
   const info = parseTag(rel.tag_name);

@@ -1,11 +1,12 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState, View, TouchableOpacity, StyleSheet, ActivityIndicator } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Text } from '../i18n';
 import {
   SELF_UPDATE_ENABLED, CURRENT_VERSION, checkForUpdate, downloadUpdate, installUpdate, cleanupOldApks,
 } from '../services/selfUpdate';
 
-const CHECK_EVERY_MS = 60 * 60 * 1000; // ön plana her dönüşte en fazla saatte bir denetle
+const CHECK_EVERY_MS = 15 * 60 * 1000; // ön plana her dönüşte en fazla 15 dakikada bir denetle
 const mb = (bytes) => `${(bytes / (1024 * 1024)).toFixed(0)} MB`;
 
 /**
@@ -13,6 +14,7 @@ const mb = (bytes) => `${(bytes / (1024 * 1024)).toFixed(0)} MB`;
  * Uygulama açılışta ve ön plana döndüğünde denetler; "Sonra" bu oturum için gizler.
  */
 export default function UpdateBanner() {
+  const insets = useSafeAreaInsets();
   const [update, setUpdate] = useState(null);
   const [phase, setPhase] = useState('idle'); // idle | downloading | ready | error
   const [progress, setProgress] = useState(0);
@@ -66,7 +68,7 @@ export default function UpdateBanner() {
   if (phase === 'error') { title = 'Güncelleme tamamlanamadı'; sub = 'İnternet bağlantısını kontrol edip tekrar deneyin'; }
 
   return (
-    <View style={styles.wrap}>
+    <View style={[styles.wrap, { paddingTop: 8 + insets.top }]}>
       <View style={styles.row}>
         <View style={styles.textBox}>
           <Text style={styles.title} numberOfLines={1}>{title}</Text>
