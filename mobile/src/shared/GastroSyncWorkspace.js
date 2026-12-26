@@ -10,6 +10,7 @@ import {
   AppState,
 } from 'react-native';
 import Modal from '../components/SafeModal';
+import { publishToast } from '../services/toastBus';
 import { Text, TextInput, setI18nLang, getI18nLang, useI18nLang } from '../i18n';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
@@ -815,9 +816,12 @@ export default function GastroSyncWorkspace({ initialUser, onLogout }) {
     }
   };
 
+  const toastTimer = React.useRef(null);
   const showToast = (msg) => {
     setToastMessage(msg);
-    setTimeout(() => setToastMessage(''), 3500);
+    publishToast(msg); // açık pencere varsa mesaj onun üstünde de görünür
+    clearTimeout(toastTimer.current);
+    toastTimer.current = setTimeout(() => { setToastMessage(''); publishToast(''); }, 3500);
   };
   // Alt ekranlara sabit referans: her render'da yeniden oluşan fonksiyon veri yükleme döngüsü yaratmasın
   const showToastRef = React.useRef(showToast);
